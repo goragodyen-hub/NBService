@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CORP-NB GATE — ระบบ Login เข้าใช้งาน Notebook องค์กร</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="nb-page auth-page">
+  <!-- Modular Top Bar -->
+  <header class="nb-topbar">
+    <div class="nb-brand-cell">
+      <span class="nb-brand-code">&lt;/&gt;</span>
+      <span>CORP-NB GATE</span>
+    </div>
+    <nav class="nb-nav-center" aria-label="System highlights">
+      <span>USER: 4 HRS LIMIT</span>
+      <span>ADMIN: UNLIMITED ∞</span>
+      <span>CHECK-IN / OUT</span>
+      <span>AUDIT LOGS</span>
+    </nav>
+    <div class="nb-topbar-actions">
+      <button id="themeToggle" class="nb-cell-btn nb-btn-white" type="button" title="สลับโหมดสว่าง/มืด" aria-label="สลับโหมดสว่าง/มืด">🌙</button>
+      <a href="#authCard" class="nb-cell-btn nb-btn-purple">LOGIN GATE -&gt;</a>
+    </div>
+  </header>
+
+  <!-- 50/50 Neo-Brutalist Split Hero -->
+  <main class="nb-auth-split">
+    <!-- Left Panel: White Graph-Paper Grid -->
+    <section class="nb-hero-left">
+      <div class="nb-badge nb-bg-purple">ENTERPRISE NOTEBOOK ACCESS</div>
+
+      <h1 class="nb-hero-title">
+        ORG NOTEBOOK<br />LOGIN GATE
+      </h1>
+
+      <p class="nb-hero-desc">
+        ระบบลงชื่อเข้าใช้งานและยืม-คืนเครื่อง Notebook ส่วนกลางขององค์กร บันทึกประวัติเข้า-ออกอัตโนมัติ แยกสิทธิ์เวลาการใช้งานระหว่างพนักงานทั่วไปและผู้ดูแลระบบ
+      </p>
+
+      <div class="nb-hero-cta-row">
+        <button type="button" class="nb-btn nb-btn-lime" id="demoStaffBtn">DEMO: USER ทั่วไป (4 ชม.) -&gt;</button>
+        <button type="button" class="nb-btn nb-btn-white" id="demoAdminBtn">DEMO: ADMIN (ไม่จำกัดเวลา) -&gt;</button>
+      </div>
+
+      <!-- Floating Electric Purple Policy Code Card -->
+      <div class="nb-code-card" aria-label="Access policy preview">
+        <div class="nb-code-head">
+          <span>access.policy.js</span>
+          <span>● ● ●</span>
+        </div>
+        <pre><code>const orgPolicy = {
+  userSession: "4 HOURS / LOGIN (Auto-Expire)",
+  adminSession: "UNLIMITED ∞",
+  loginWith: ["EMP-ID", "CORP_EMAIL"],
+  demoStaff: "EMP-1001 / staff1234",
+  demoAdmin: "EMP-0001 / admin1234"
+};</code></pre>
+      </div>
+    </section>
+
+    <!-- Right Panel: Solid Hot Bubblegum Pink -->
+    <section class="nb-hero-right">
+      <div class="nb-auth-card" id="authCard">
+        <div class="nb-card-banner">
+          <span class="nb-mono">CORP AUTH PORTAL // v2.0</span>
+          <span class="nb-status-dot">ACTIVE</span>
+        </div>
+
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="login" role="tab" aria-selected="true">เข้าสู่ระบบ</button>
+          <button type="button" class="tab-btn" data-tab="register" role="tab" aria-selected="false">ลงทะเบียนพนักงาน</button>
+        </div>
+
+        <div id="authAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Login Form -->
+        <form id="loginForm" class="auth-form" novalidate>
+          <div class="field">
+            <label for="loginIdentifier">EMPLOYEE ID OR EMAIL // รหัสพนักงานหรืออีเมล</label>
+            <input id="loginIdentifier" name="identifier" type="text" placeholder="เช่น EMP-1001 หรือ staff@corp.local" autocomplete="username" required />
+          </div>
+          <div class="field">
+            <label for="loginPassword">PASSWORD // รหัสผ่าน</label>
+            <div class="password-wrap">
+              <input id="loginPassword" name="password" type="password" placeholder="กรอกรหัสผ่านของคุณ" autocomplete="current-password" required />
+              <button type="button" class="toggle-pw" data-target="loginPassword" aria-label="แสดง/ซ่อนรหัสผ่าน">👁</button>
+            </div>
+          </div>
+          <button type="submit" class="nb-btn nb-btn-lime btn-block" id="loginSubmitBtn">เข้าสู่ระบบ -&gt;</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="registerForm" class="auth-form hidden" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="regEmpId">EMP ID // รหัสพนักงาน</label>
+              <input id="regEmpId" name="employee_id" type="text" placeholder="EMP-1002" required />
+            </div>
+            <div class="field">
+              <label for="regDept">DEPT // แผนก</label>
+              <input id="regDept" name="department" type="text" placeholder="IT / HR / Sales" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="regFullName">FULL NAME // ชื่อ-นามสกุล</label>
+            <input id="regFullName" name="full_name" type="text" placeholder="เช่น นภัสสร ใจดี" required />
+          </div>
+          <div class="field">
+            <label for="regEmail">CORP EMAIL // อีเมลองค์กร</label>
+            <input id="regEmail" name="email" type="email" placeholder="name@corp.local" autocomplete="email" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="regPassword">PASSWORD (6+)</label>
+              <div class="password-wrap">
+                <input id="regPassword" name="password" type="password" placeholder="อย่างน้อย 6 ตัว" autocomplete="new-password" required />
+                <button type="button" class="toggle-pw" data-target="regPassword" aria-label="แสดง/ซ่อนรหัสผ่าน">👁</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="regConfirm">CONFIRM</label>
+              <div class="password-wrap">
+                <input id="regConfirm" name="confirmPassword" type="password" placeholder="ยืนยันรหัสผ่าน" autocomplete="new-password" required />
+                <button type="button" class="toggle-pw" data-target="regConfirm" aria-label="แสดง/ซ่อนรหัสผ่าน">👁</button>
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="nb-btn nb-btn-lime btn-block" id="registerSubmitBtn">ลงทะเบียนและเข้าใช้งาน (4 ชม.) -&gt;</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Policy Strip -->
+  <section class="nb-strip">
+    <div class="nb-strip-label nb-bg-purple">POLICY -&gt;</div>
+    <div class="nb-strip-items">
+      <span class="nb-tech-chip">⏱ USER: 4 HRS / LOGIN</span>
+      <span class="nb-tech-chip">∞ ADMIN: NO TIME LIMIT</span>
+      <span class="nb-tech-chip">💻 1 ACTIVE NOTEBOOK / USER</span>
+      <span class="nb-tech-chip">🔐 AUTO-RELEASE ON EXPIRE</span>
+      <span class="nb-tech-chip">📋 FULL AUDIT LOGS</span>
+    </div>
+  </section>
+
+  <!-- Footer Strip -->
+  <footer class="nb-footer">
+    <div class="nb-brand-cell">
+      <span class="nb-brand-code">&lt;/&gt;</span>
+      <span>CORP-NB GATE</span>
+    </div>
+    <div class="nb-footer-center">© 2026 ENTERPRISE NOTEBOOK ACCESS CONTROL SYSTEM</div>
+    <div class="nb-footer-right nb-bg-pink">PORT 4000</div>
+  </footer>
+
+  <script src="/js/auth.js"></script>
+</body>
+</html>

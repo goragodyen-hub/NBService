@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "users": {
+      ".read": true,
+      ".write": false
+    },
+    "devices": {
+      ".read": true,
+      ".write": true
+    },
+    "activity_logs": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["timestamp"]
+    }
+  }
+}

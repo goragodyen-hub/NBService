@@ -1,0 +1,17 @@
+# Dependencies & Env
+node_modules/
+.env
+
+# Local Databases & User Cache (Never commit sensitive user data)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+.sys_data/
+LoginSystem_V5/.sys_data/
+
+# Python & PyInstaller Build Artifacts
+__pycache__/
+*.pyc
+LoginSystem_V5/build/
+LoginSystem_V5/dist/

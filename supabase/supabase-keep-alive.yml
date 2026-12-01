@@ -1,0 +1,20 @@
+# Put this file at `.github/workflows/supabase-keep-alive.yml` in your GitHub repo
+# Add Repository Secrets: SUPABASE_URL and SUPABASE_ANON_KEY
+name: Supabase Keep-Alive Ping
+
+on:
+  schedule:
+    # Runs every 3 days at 09:00 Bangkok time (02:00 UTC)
+    - cron: '0 2 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -fsS "${{ secrets.SUPABASE_URL }}/rest/v1/devices?select=machine_id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
+            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" > /dev/null
+          echo "Supabase keep-alive ping succeeded!"

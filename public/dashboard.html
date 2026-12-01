@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CORP-NB GATE — ศูนย์จัดการเข้าใช้งาน Notebook องค์กร</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Thai:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body class="nb-page app-page">
+  <!-- Modular Top Bar -->
+  <header class="nb-topbar">
+    <div class="nb-brand-cell">
+      <span class="nb-brand-code">&lt;/&gt;</span>
+      <span>CORP-NB GATE</span>
+    </div>
+
+    <div class="nb-search-cell">
+      <span class="search-icon">🔍</span>
+      <input id="searchInput" type="search" placeholder="SEARCH // ค้นหา Asset Tag, รุ่นเครื่อง, Serial หรือประวัติ..." autocomplete="off" />
+    </div>
+
+    <div class="nb-topbar-actions">
+      <!-- Live Session Timer Cell -->
+      <div id="sessionTimerBadge" class="nb-timer-cell nb-bg-pink" title="เวลาคงเหลือของการ Login รอบนี้">
+        ⏱ LOADING...
+      </div>
+      <button id="themeToggle" class="nb-cell-btn nb-btn-white" type="button" title="สลับโหมดสว่าง/มืด" aria-label="สลับโหมดสว่าง/มืด">🌙</button>
+      <div class="nb-user-cell" id="userChip">
+        <span class="user-avatar" id="userAvatar">U</span>
+        <div class="user-meta">
+          <strong id="userName">LOADING...</strong>
+          <small id="userMetaSub"></small>
+        </div>
+      </div>
+      <button id="logoutBtn" class="nb-cell-btn nb-btn-purple" type="button">LOGOUT -&gt;</button>
+    </div>
+  </header>
+
+  <!-- Modular Bento Main Area -->
+  <div class="nb-bento-main">
+    <main class="nb-notes-panel">
+      <!-- Active Notebook Banner (Shown when checked in) -->
+      <section id="activeSessionBanner" class="nb-active-banner hidden">
+        <div class="nb-active-left">
+          <span class="nb-badge nb-bg-lime">ACTIVE NOTEBOOK SESSION</span>
+          <h2 id="activeAssetTitle">NB-001 — ThinkPad</h2>
+          <p id="activeSessionMeta">วัตถุประสงค์: -</p>
+        </div>
+        <div class="nb-active-right">
+          <div class="nb-active-clock" id="activeClockText">⏱ --:--:--</div>
+          <button type="button" id="checkoutActiveBtn" class="nb-btn nb-btn-pink">คืนเครื่อง (CHECK-OUT) -&gt;</button>
+        </div>
+      </section>
+
+      <!-- Workspace Navigation Tabs -->
+      <section class="workspace-toolbar">
+        <div class="toolbar-heading">
+          <div class="nb-badge nb-bg-purple" id="roleBadge">EMPLOYEE ACCESS</div>
+          <h1 class="nb-section-title" id="sectionHeading">ORG NOTEBOOKS</h1>
+        </div>
+        <div class="toolbar-controls">
+          <div class="filter-pills" role="tablist">
+            <button type="button" class="pill active" data-view="notebooks">💻 เครื่อง NOTEBOOK</button>
+            <button type="button" class="pill" data-view="logs">📋 ประวัติใช้งาน (LOGS)</button>
+            <button type="button" class="pill hidden" id="adminTabBtn" data-view="admin">⚙️ ADMIN PANEL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: Notebooks Fleet -->
+      <section id="viewNotebooks">
+        <div class="status-filter-row">
+          <button type="button" class="mini-filter active" data-status="all">ทั้งหมด</button>
+          <button type="button" class="mini-filter" data-status="available">🟢 ว่าง (AVAILABLE)</button>
+          <button type="button" class="mini-filter" data-status="in_use">🟣 กำลังใช้งาน (IN USE)</button>
+          <button type="button" class="mini-filter" data-status="maintenance">🟡 ส่งซ่อม (MAINTENANCE)</button>
+        </div>
+        <div id="notebooksGrid" class="notes-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- VIEW 2: Usage Logs -->
+      <section id="viewLogs" class="hidden">
+        <div class="nb-table-wrap">
+          <table class="nb-table">
+            <thead>
+              <tr>
+                <th>ASSET</th>
+                <th>พนักงาน</th>
+                <th>แผนก</th>
+                <th>วัตถุประสงค์</th>
+                <th>เข้าใช้งาน</th>
+                <th>คืนเครื่อง</th>
+                <th>สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: Admin Management Panel -->
+      <section id="viewAdmin" class="hidden">
+        <div class="admin-grid">
+          <!-- Add Notebook Form -->
+          <div class="nb-admin-box">
+            <h3>+ ADD ORG NOTEBOOK // เพิ่มเครื่องใหม่</h3>
+            <form id="addNotebookForm" class="auth-form">
+              <div class="field-row">
+                <div class="field">
+                  <label for="nbAssetTag">ASSET TAG</label>
+                  <input id="nbAssetTag" type="text" placeholder="NB-007" required />
+                </div>
+                <div class="field">
+                  <label for="nbSerial">SERIAL NUMBER</label>
+                  <input id="nbSerial" type="text" placeholder="SN-LNV-999007" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="nbModel">MODEL // รุ่นเครื่อง</label>
+                <input id="nbModel" type="text" placeholder="Lenovo ThinkPad X1 Carbon" required />
+              </div>
+              <div class="field">
+                <label for="nbSpecs">SPECS // สเปกเครื่อง</label>
+                <input id="nbSpecs" type="text" placeholder="Intel i7 / 16GB RAM / 512GB SSD" />
+              </div>
+              <button type="submit" class="nb-btn nb-btn-lime btn-block">+ เพิ่มเครื่องเข้าสู่ระบบ -&gt;</button>
+            </form>
+          </div>
+
+          <!-- Manage Employees & Roles -->
+          <div class="nb-admin-box">
+            <h3>👥 USER ROLES // จัดการสิทธิ์พนักงาน</h3>
+            <p class="nb-helper-text">สิทธิ์ <strong>USER</strong> ใช้งานได้ 4 ชม./รอบ | สิทธิ์ <strong>ADMIN</strong> ไม่จำกัดเวลา (∞)</p>
+            <div class="nb-table-wrap compact">
+              <table class="nb-table">
+                <thead>
+                  <tr>
+                    <th>EMP ID</th>
+                    <th>ชื่อพนักงาน</th>
+                    <th>สิทธิ์</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right Column: Solid Acid Lime Sidebar -->
+    <aside class="nb-sidebar">
+      <div class="nb-sidebar-header">
+        <h2>FLEET STATS</h2>
+        <span class="nb-mono">// LIVE</span>
+      </div>
+
+      <div class="nb-stat-stack">
+        <div class="nb-stat-card">
+          <span class="nb-stat-label">TOTAL NOTEBOOKS</span>
+          <strong class="nb-stat-value" id="statTotal">0</strong>
+        </div>
+        <div class="nb-stat-card">
+          <span class="nb-stat-label">🟢 AVAILABLE</span>
+          <strong class="nb-stat-value" id="statAvailable">0</strong>
+        </div>
+        <div class="nb-stat-card">
+          <span class="nb-stat-label">🟣 IN USE</span>
+          <strong class="nb-stat-value" id="statInUse">0</strong>
+        </div>
+        <div class="nb-stat-card">
+          <span class="nb-stat-label">🟡 MAINTENANCE</span>
+          <strong class="nb-stat-value" id="statMaint">0</strong>
+        </div>
+      </div>
+
+      <div class="nb-code-card compact">
+        <div class="nb-code-head">
+          <span>session.policy</span>
+          <span id="policyRoleTag">USER</span>
+        </div>
+        <pre><code id="policyCodeBody">// LOADING POLICY...</code></pre>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Check-in Confirmation Modal -->
+  <div id="checkinModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkinModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="checkinModalTitle">CHECK-IN // ลงชื่อเข้าใช้งานเครื่อง</h2>
+        <button id="closeCheckinModal" class="icon-close" type="button" aria-label="ปิด">✕</button>
+      </div>
+      <form id="checkinForm">
+        <input type="hidden" id="checkinNotebookId" />
+        <div class="nb-checkin-preview">
+          <strong id="checkinAssetLabel">NB-001</strong>
+          <span id="checkinModelLabel">Model</span>
+        </div>
+        <div class="field">
+          <label for="checkinPurpose">PURPOSE // วัตถุประสงค์การใช้งาน</label>
+          <input id="checkinPurpose" type="text" placeholder="เช่น ประชุมลูกค้า, พัฒนาโปรเจกต์, ทำงานนอกสถานที่" maxlength="200" />
+        </div>
+        <div class="nb-policy-notice" id="checkinTimeNotice">
+          ⏱ เวลาใช้งานของคุณในรอบนี้จะสิ้นสุดตามสิทธิ์การ Login
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelCheckinBtn" class="nb-btn nb-btn-white">ยกเลิก</button>
+          <button type="submit" class="nb-btn nb-btn-lime">ยืนยันเข้าใช้งาน -&gt;</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>
