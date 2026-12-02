@@ -90,6 +90,34 @@ function setupEventListeners() {
     });
   }
 
+  const btnPwaUpdate = document.getElementById("pwa-update-btn");
+  if (btnPwaUpdate) {
+    btnPwaUpdate.addEventListener("click", () => {
+      showCustomConfirm(
+        "🔄 อัปเดตแอป Dashboard (PWA)",
+        "ล้างแคชเก่าและดึงหน้าเว็บ Dashboard เวอร์ชันล่าสุดจาก GitHub ทันที (ไม่ต้องลบแล้ว Add to Home Screen ใหม่)",
+        false,
+        async () => {
+          showToast("กำลังล้างแคชและโหลดเวอร์ชันล่าสุด...", "info");
+          try {
+            if ("caches" in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+            if ("serviceWorker" in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map((r) => r.unregister()));
+            }
+          } catch (err) {
+            console.warn("PWA cache clear warning:", err);
+          }
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.location.replace(`${cleanUrl}?v=${Date.now()}`);
+        }
+      );
+    });
+  }
+
   const btnGlobalUpdate = document.getElementById("global-update-btn");
   if (btnGlobalUpdate) {
     btnGlobalUpdate.addEventListener("click", () => {

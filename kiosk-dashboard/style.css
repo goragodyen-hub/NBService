@@ -222,6 +222,11 @@ body {
   box-shadow: var(--clay-blue-pill);
 }
 
+.btn-pwa-update {
+  background: var(--green-soft);
+  color: #166534;
+}
+
 .btn-menu {
   display: none;
   background: var(--gold);

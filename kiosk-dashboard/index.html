@@ -38,7 +38,7 @@
                 </div>
                 <div>
                     <h1>ระบบติดตามเครื่องโน๊ตบุ๊ค <span class="accent-blue">วิชาการ</span></h1>
-                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5 Royal Clay</p>
+                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.2 Royal Clay</p>
                 </div>
             </div>
 
@@ -66,7 +66,10 @@
                 <button id="global-update-btn" class="btn-refresh btn-update-all" title="Force Auto-Update All Devices">
                     <i class="fa-solid fa-cloud-arrow-down"></i>
                 </button>
-                <button id="force-refresh-btn" class="btn-refresh" title="Refresh Now">
+                <button id="pwa-update-btn" class="btn-refresh btn-pwa-update" title="เช็กและอัปเดตหน้าเว็บ/แอป PWA เป็นเวอร์ชันล่าสุด">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+                <button id="force-refresh-btn" class="btn-refresh" title="Refresh Data">
                     <i class="fa-solid fa-rotate-right"></i>
                 </button>
                 <button id="menu-toggle-btn" class="btn-menu" title="Recent Activity">
@@ -222,7 +225,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=10"></script>
+    <script src="app.js?v=11"></script>
 
     <script>
         if ('serviceWorker' in navigator) {
