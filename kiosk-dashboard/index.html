@@ -24,7 +24,7 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="style.css?v=8">
+    <link rel="stylesheet" href="style.css?v=9">
     <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
 </head>
@@ -58,6 +58,11 @@
                     <span class="pulse-dot"></span>
                     <span id="last-update">Updating...</span>
                 </div>
+                <button id="v5-tracker-btn" class="btn-v5-tracker" title="เช็กรายการเครื่องที่อัปเดตเป็น V5 แล้ว">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>เช็ก V5</span>
+                    <span id="v5-progress-pill" class="v5-mini-pill">0/0</span>
+                </button>
                 <button id="global-update-btn" class="btn-refresh btn-update-all" title="Force Auto-Update All Devices">
                     <i class="fa-solid fa-cloud-arrow-down"></i>
                 </button>
@@ -149,6 +154,42 @@
     <!-- Toast Container -->
     <div id="toast-container" class="toast-container"></div>
 
+    <!-- V5 Rollout Checklist Modal -->
+    <div id="v5-tracker-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <i class="fa-solid fa-clipboard-check modal-icon"></i>
+                <h3>เช็กสถานะอัปเดต LoginSystem V5</h3>
+                <button id="v5-modal-close" class="v5-close-x" type="button" aria-label="ปิด">✕</button>
+            </div>
+            <div class="modal-body v5-modal-body">
+                <div class="v5-summary-box">
+                    <div class="v5-summary-top">
+                        <strong id="v5-summary-text">อัปเดตแล้ว 0 / 0 เครื่อง (0%)</strong>
+                        <span class="v5-sync-note">☁️ บันทึกซิงค์บน Firebase อัตโนมัติ</span>
+                    </div>
+                    <div class="v5-progress-track">
+                        <div id="v5-progress-bar" class="v5-progress-fill" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <div class="v5-toolbar">
+                    <div class="v5-filter-tabs">
+                        <button type="button" class="v5-tab active" data-v5filter="all">ทั้งหมด</button>
+                        <button type="button" class="v5-tab" data-v5filter="pending">ยังไม่ลง V5</button>
+                        <button type="button" class="v5-tab" data-v5filter="done">ลง V5 แล้ว</button>
+                    </div>
+                    <form id="v5-add-form" class="v5-add-form">
+                        <input id="v5-add-input" type="text" placeholder="เพิ่มชื่อเครื่อง เช่น TRUE-36" maxlength="40" />
+                        <button type="submit">+ เพิ่ม</button>
+                    </form>
+                </div>
+
+                <div id="v5-checklist-body" class="v5-checklist-body"></div>
+            </div>
+        </div>
+    </div>
+
     <!-- Royal Clay Modal -->
     <div id="custom-modal" class="modal-overlay" style="display: none;">
         <div class="modal-content">
@@ -181,7 +222,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=9"></script>
+    <script src="app.js?v=10"></script>
 
     <script>
         if ('serviceWorker' in navigator) {

@@ -21,6 +21,9 @@ const HEARTBEAT_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
 let machinesData = new Map();
 let recentLogs = [];
 let currentFilter = "all";
+let v5ManualChecklist = {};
+let registeredRegistry = new Map();
+let v5ModalFilter = "all";
 
 // DOM Elements
 const loadingState = document.getElementById("loading-state");
@@ -126,6 +129,64 @@ function setupEventListeners() {
   if (btnCloseSidebar && sidebar) {
     btnCloseSidebar.addEventListener("click", () => sidebar.classList.remove("open"));
   }
+
+  // V5 Rollout Tracker Modal events
+  const v5Btn = document.getElementById("v5-tracker-btn");
+  const v5Modal = document.getElementById("v5-tracker-modal");
+  const v5Close = document.getElementById("v5-modal-close");
+  const v5Tabs = document.querySelectorAll(".v5-tab");
+  const v5AddForm = document.getElementById("v5-add-form");
+
+  if (v5Btn && v5Modal) {
+    v5Btn.addEventListener("click", () => {
+      renderV5Tracker();
+      v5Modal.style.display = "flex";
+    });
+  }
+  if (v5Close && v5Modal) {
+    v5Close.addEventListener("click", () => {
+      v5Modal.style.display = "none";
+    });
+  }
+  if (v5Modal) {
+    v5Modal.addEventListener("click", (e) => {
+      if (e.target === v5Modal) v5Modal.style.display = "none";
+    });
+  }
+  v5Tabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      v5Tabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      v5ModalFilter = tab.dataset.v5filter;
+      renderV5Tracker();
+    });
+  });
+  if (v5AddForm) {
+    v5AddForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("v5-add-input");
+      const name = String(input.value || "").trim();
+      if (!name) return;
+      const key = safeFbKey(name.toUpperCase());
+      const entry = {
+        name,
+        checked: false,
+        updatedAt: new Date().toISOString(),
+      };
+      v5ManualChecklist[key] = entry;
+      input.value = "";
+      renderV5Tracker();
+      try {
+        await fbFetch(`devices/__v5_checklist/${key}.json`, {
+          method: "PUT",
+          body: JSON.stringify(entry),
+        });
+        showToast(`เพิ่มเครื่อง ${name} ในรายการเช็ก V5 แล้ว`, "success");
+      } catch {
+        showToast("บันทึกลง Firebase ไม่สำเร็จ", "error");
+      }
+    });
+  }
 }
 
 // ─── Remote Actions (Auto-routes to Firebase for V5 or Apps Script for V4) ───
@@ -228,11 +289,23 @@ async function fetchAllSources() {
 
     // 1. Build friendly name lookup table from SessionLogs columns J:K (indices 9 & 10)
     const deviceNameMap = new Map();
+    const regMap = new Map();
     for (const row of sheetLogsRows) {
       if (row[9] && row[10]) {
-        deviceNameMap.set(String(row[9]).trim().toUpperCase(), String(row[10]).trim());
+        const serial = String(row[9]).trim();
+        const friendly = String(row[10]).trim();
+        const model = row[11] ? String(row[11]).trim() : "";
+        deviceNameMap.set(serial.toUpperCase(), friendly);
+        if (friendly.toLowerCase() !== "host") {
+          regMap.set(friendly.toUpperCase(), {
+            name: friendly,
+            serial,
+            model,
+          });
+        }
       }
     }
+    registeredRegistry = regMap;
 
     // 2. Parse V4 Devices Heartbeats
     const sheetHeartbeats = new Map();
@@ -298,8 +371,14 @@ async function fetchAllSources() {
     }
 
     // 4. Overlay V5 Firebase Devices (V5 takes priority for upgraded laptops!)
+    v5ManualChecklist = {};
     if (fbDevicesObj && typeof fbDevicesObj === "object") {
+      if (fbDevicesObj.__v5_checklist && typeof fbDevicesObj.__v5_checklist === "object") {
+        v5ManualChecklist = fbDevicesObj.__v5_checklist;
+      }
+
       Object.entries(fbDevicesObj).forEach(([key, dev]) => {
+        if (key === "__v5_checklist") return;
         if (!dev || typeof dev !== "object") return;
         const deviceId = String(dev.deviceId || key).trim();
         const upperKey = deviceId.toUpperCase();
@@ -354,6 +433,7 @@ async function fetchAllSources() {
     updateStats();
     renderMachines();
     renderActivityFeed();
+    renderV5Tracker();
 
     if (lastUpdateEl) {
       const now = new Date();
@@ -568,3 +648,178 @@ function showToast(message, type = "info") {
 }
 
 init();
+
+// ─── V5 Rollout Tracker (Auto-detected + Manual Firebase Checklist) ───────────
+
+function buildV5TrackerList() {
+  const skipNames = new Set(["TEST_DEVICE_999", "HOST", "UNKNOWN", ""]);
+  const items = new Map();
+
+  // 1. Registered notebooks from SessionLogs J:K
+  registeredRegistry.forEach((info, upperName) => {
+    if (skipNames.has(upperName)) return;
+    items.set(upperName, {
+      key: safeFbKey(upperName),
+      name: info.name,
+      sub: [info.serial, info.model].filter(Boolean).join(" · ") || "ทะเบียนเครื่องกลาง",
+      autoV5: false,
+      manualChecked: false,
+      updatedAt: null,
+    });
+  });
+
+  // 2. All seen machines (V4 + V5)
+  machinesData.forEach((m) => {
+    const upperName = String(m.machineName || m.deviceId).trim().toUpperCase();
+    const upperId = String(m.deviceId || "").trim().toUpperCase();
+    if (skipNames.has(upperName) || skipNames.has(upperId)) return;
+
+    // Match either by friendly name or deviceId
+    const existingKey = items.has(upperName)
+      ? upperName
+      : items.has(upperId)
+      ? upperId
+      : upperName;
+
+    const existing = items.get(existingKey) || {
+      key: safeFbKey(existingKey),
+      name: m.machineName || m.deviceId,
+      sub: m.deviceId !== m.machineName ? m.deviceId : "พบในระบบ",
+      autoV5: false,
+      manualChecked: false,
+      updatedAt: null,
+    };
+
+    if (m.source === "v5") {
+      existing.autoV5 = true;
+      existing.sub = `⚡ ออนไลน์ V5 ล่าสุด: ${m.time}`;
+    }
+    items.set(existingKey, existing);
+  });
+
+  // 3. Overlay manual checklist from Firebase devices/__v5_checklist
+  Object.entries(v5ManualChecklist || {}).forEach(([fbKey, entry]) => {
+    if (!entry || typeof entry !== "object") return;
+    const upperName = String(entry.name || fbKey).trim().toUpperCase();
+    if (skipNames.has(upperName)) return;
+
+    const existing = items.get(upperName) || {
+      key: fbKey,
+      name: entry.name || fbKey,
+      sub: "เพิ่มเองโดย Admin",
+      autoV5: false,
+      manualChecked: false,
+      updatedAt: null,
+    };
+    existing.key = fbKey;
+    existing.manualChecked = Boolean(entry.checked);
+    existing.updatedAt = entry.updatedAt || null;
+    items.set(upperName, existing);
+  });
+
+  return Array.from(items.values()).sort((a, b) => {
+    const aDone = a.autoV5 || a.manualChecked;
+    const bDone = b.autoV5 || b.manualChecked;
+    if (aDone !== bDone) return aDone ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+async function toggleV5ManualCheck(item) {
+  const nextChecked = !item.manualChecked;
+  const entry = {
+    name: item.name,
+    checked: nextChecked,
+    updatedAt: new Date().toISOString(),
+  };
+  v5ManualChecklist[item.key] = entry;
+  renderV5Tracker();
+
+  try {
+    await fbFetch(`devices/__v5_checklist/${item.key}.json`, {
+      method: "PUT",
+      body: JSON.stringify(entry),
+    });
+    showToast(
+      nextChecked
+        ? `✅ ติ๊กอัปเดต V5 เครื่อง ${item.name} แล้ว`
+        : `ยกเลิกการติ๊กเครื่อง ${item.name} แล้ว`,
+      nextChecked ? "success" : "info"
+    );
+  } catch {
+    showToast("ไม่สามารถบันทึกลง Firebase ได้", "error");
+  }
+}
+
+function renderV5Tracker() {
+  const list = buildV5TrackerList();
+  const total = list.length;
+  const doneCount = list.filter((i) => i.autoV5 || i.manualChecked).length;
+  const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+  const pillEl = document.getElementById("v5-progress-pill");
+  const summaryEl = document.getElementById("v5-summary-text");
+  const barEl = document.getElementById("v5-progress-bar");
+  const bodyEl = document.getElementById("v5-checklist-body");
+
+  if (pillEl) pillEl.textContent = `${doneCount}/${total}`;
+  if (summaryEl) summaryEl.textContent = `อัปเดตเป็น V5 แล้ว ${doneCount} / ${total} เครื่อง (${pct}%)`;
+  if (barEl) barEl.style.width = `${pct}%`;
+
+  if (!bodyEl) return;
+
+  const visible = list.filter((i) => {
+    const isDone = i.autoV5 || i.manualChecked;
+    if (v5ModalFilter === "done") return isDone;
+    if (v5ModalFilter === "pending") return !isDone;
+    return true;
+  });
+
+  if (visible.length === 0) {
+    bodyEl.innerHTML = `<div class="log-item" style="text-align:center;">ไม่มีรายการในหมวดนี้</div>`;
+    return;
+  }
+
+  bodyEl.innerHTML = "";
+  visible.forEach((item) => {
+    const isDone = item.autoV5 || item.manualChecked;
+    const row = document.createElement("div");
+    row.className = `v5-row ${isDone ? "is-done" : ""}`;
+
+    let tagHtml = `<span class="v5-tag pending">รออัปเดต</span>`;
+    if (item.autoV5) {
+      tagHtml = `<span class="v5-tag auto">⚡ Auto V5</span>`;
+    } else if (item.manualChecked) {
+      tagHtml = `<span class="v5-tag manual">✅ ลงมือแล้ว</span>`;
+    }
+
+    const subText =
+      !item.autoV5 && item.manualChecked && item.updatedAt
+        ? `ติ๊กเมื่อ ${formatThaiTime(item.updatedAt)}`
+        : item.sub;
+
+    row.innerHTML = `
+      <div class="v5-row-left">
+        <button type="button" class="v5-check-btn ${isDone ? "checked" : ""}" title="${item.autoV5 ? "ตรวจพบ V5 อัตโนมัติ" : "คลิกเพื่อติ๊ก/ยกเลิก"}">
+          ${isDone ? "✓" : ""}
+        </button>
+        <div class="v5-row-info">
+          <strong>${escapeHtml(item.name)}</strong>
+          <small>${escapeHtml(subText)}</small>
+        </div>
+      </div>
+      ${tagHtml}
+    `;
+
+    const checkBtn = row.querySelector(".v5-check-btn");
+    checkBtn.addEventListener("click", () => {
+      if (item.autoV5 && !item.manualChecked) {
+        showToast(`เครื่อง ${item.name} ออนไลน์ด้วย V5 จริงอยู่แล้วครับ`, "info");
+        return;
+      }
+      toggleV5ManualCheck(item);
+    });
+
+    bodyEl.appendChild(row);
+  });
+}
