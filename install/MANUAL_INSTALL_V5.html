@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>คู่มือการติดตั้งและดูแลระบบ LoginSystem V5</title>
+  <style>
+    :root {
+      --bg: linear-gradient(160deg, #5b8df0 0%, #3462cf 52%, #1e3a8a 100%);
+      --card: #f5f7fc;
+      --soft: #eef1f8;
+      --royal: #164bd8;
+      --ink: #1e293b;
+      --muted: #4b5b82;
+      --green-bg: #e1f6e7;
+      --green-fg: #166534;
+      --gold-bg: #fff3c4;
+      --gold-fg: #92400e;
+      --coral-bg: #fde4e9;
+      --coral-fg: #be123c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", "Noto Sans Thai", "Tahoma", sans-serif;
+      background: var(--bg);
+      background-attachment: fixed;
+      color: var(--ink);
+      line-height: 1.65;
+      padding: 28px 18px 56px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero {
+      background: var(--card);
+      border-radius: 26px;
+      padding: 28px 32px;
+      box-shadow: 0 18px 36px rgba(15, 35, 95, 0.28), inset 0 4px 8px rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .hero h1 {
+      font-size: 1.65rem;
+      color: var(--royal);
+      margin-bottom: 4px;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .print-btn {
+      padding: 11px 20px;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #2b74ff 0%, #1455e6 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(20, 85, 230, 0.32);
+    }
+
+    .print-btn:hover { filter: brightness(1.06); }
+
+    .card {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: 0 14px 28px rgba(15, 35, 95, 0.22), inset 0 4px 8px rgba(255, 255, 255, 0.88);
+    }
+
+    .card h2 {
+      font-size: 1.2rem;
+      color: var(--royal);
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #dce5f8;
+    }
+
+    .card h3 {
+      font-size: 1rem;
+      color: var(--ink);
+      margin: 14px 0 8px;
+    }
+
+    ul, ol {
+      padding-left: 22px;
+      display: grid;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      background: #ffffff;
+      border-radius: 14px;
+      overflow: hidden;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    th {
+      background: #e3ecff;
+      color: var(--royal);
+      font-weight: 700;
+    }
+
+    code {
+      background: #e6ecf8;
+      color: #0f36a3;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: "Consolas", monospace;
+      font-size: 0.88em;
+    }
+
+    pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      overflow-x: auto;
+      font-family: "Consolas", monospace;
+      font-size: 0.85rem;
+      margin: 10px 0;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    .callout {
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin: 12px 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .callout.warn { background: var(--gold-bg); color: var(--gold-fg); }
+    .callout.ok { background: var(--green-bg); color: var(--green-fg); }
+    .callout.danger { background: var(--coral-bg); color: var(--coral-fg); }
+
+    .footer {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.88);
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0;
+        color: #111827;
+      }
+      .print-btn { display: none !important; }
+      .hero, .card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 12px;
+        break-inside: avoid;
+        background: #ffffff;
+      }
+      .footer { color: #64748b; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1>คู่มือการติดตั้งและดูแลระบบ LoginSystem V5</h1>
+        <p>Firebase Realtime Database + Live Heartbeat + Dual-Source Web Dashboard (Royal Blue 3D Claymorphism)</p>
+      </div>
+      <button class="print-btn" onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+    </header>
+
+    <section class="card">
+      <h2>1. รายการไฟล์ในชุดติดตั้ง (โฟลเดอร์ install)</h2>
+      <table>
+        <thead>
+          <tr><th>ชื่อไฟล์</th><th>หน้าที่การทำงาน</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>LoginSystem_V5.exe</code></td>
+            <td>ตัวโปรแกรม Kiosk Login หลัก (หน้า Login โค้งมนโปร่งแสง 82%, เชื่อม Firebase Realtime, ส่ง Heartbeat + % แบตเตอรี่ทุก 30 วิ, Auto-Update <code>v5.0.0</code>, แคชรายชื่อ 477 บัญชี)</td>
+          </tr>
+          <tr>
+            <td><code>uninstall.exe</code></td>
+            <td>ตัวถอนการติดตั้งแบบ GUI (รองรับปิดและล้างค่าได้ทั้ง <strong>V3 / V4 / V5</strong>)</td>
+          </tr>
+          <tr>
+            <td><code>MANUAL_INSTALL_V5.html / .pdf</code></td>
+            <td>คู่มือการติดตั้งและดูแลระบบ (เปิดได้ทุกเครื่องโดยไม่ต้องต่อเน็ต)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>2. ขั้นตอนการติดตั้งบนเครื่อง Notebook</h2>
+      <h3>กรณี A: อัปเกรดจากเครื่องที่เคยลง V3 / V4 มาก่อน (แนะนำ)</h3>
+      <ol>
+        <li>ดับเบิลคลิกรัน <code>uninstall.exe</code> (กด <strong>Yes</strong> เมื่อ Windows ถามสิทธิ์ Admin) เพื่อปิด <code>LoginSystem_V4.exe</code> และล้าง Auto-Startup / Registry / Task Scheduler เก่าให้สะอาด</li>
+        <li>ลบไฟล์ <code>LoginSystem_V4.exe</code> และ <code>uninstall.exe</code> ตัวเก่าออกจากเครื่อง</li>
+        <li>สร้างโฟลเดอร์ปลายทาง (เช่น <code>C:\LoginSystem_V5\</code>) แล้ววาง <code>LoginSystem_V5.exe</code> + <code>uninstall.exe</code> ลงไป</li>
+        <li>ดับเบิลคลิกเปิด <code>LoginSystem_V5.exe</code> ครั้งแรก — โปรแกรมจะลงทะเบียน Auto-Startup ใน Task Scheduler ชื่อ <code>KioskLoginSystem</code> พร้อมปลดล็อกเงื่อนไขแบตเตอรี่ และส่งสถานะขึ้น Firebase ทันที</li>
+      </ol>
+      <h3>กรณี B: เครื่องใหม่ที่ยังไม่เคยลงมาก่อน</h3>
+      <p>ข้ามไปทำข้อ 3 และข้อ 4 ของกรณี A ได้เลยครับ</p>
+    </section>
+
+    <section class="card">
+      <h2>3. ตั้งค่า Windows Notebook ไม่ให้ปิดโปรแกรมตอนใช้แบตเตอรี่</h2>
+      <div class="callout ok">
+        ✓ ใน <code>LoginSystem_V5.exe</code> มีคำสั่งปลดล็อกเงื่อนไขแบตเตอรี่ให้อัตโนมัติแล้ว แนะนำให้เช็ก 2 จุดนี้เพิ่มเพื่อความชัวร์ 100%:
+      </div>
+      <h3>3.1 Task Scheduler (ป้องกันโปรแกรมไม่ยอมรันหรือถูกฆ่าตอนถอดปลั๊ก)</h3>
+      <ol>
+        <li>กดปุ่ม <code>Win</code> พิมพ์ <strong>Task Scheduler</strong> → เปิด <strong>Task Scheduler Library</strong></li>
+        <li>หา Task ชื่อ <code>KioskLoginSystem</code> → คลิกขวาเลือก <strong>Properties</strong></li>
+        <li>แท็บ <strong>Conditions</strong> → หัวข้อ <strong>Power</strong> → <strong>เอาเครื่องหมายถูกออกทั้ง 2 ช่อง</strong>:
+          <ul>
+            <li>❌ <code>Start the task only if the computer is on AC power</code></li>
+            <li>❌ <code>Stop if the computer switches to battery power</code></li>
+          </ul>
+        </li>
+        <li>แท็บ <strong>Settings</strong> → เอาเครื่องหมายถูกออกที่ ❌ <code>Stop the task if it runs longer than: 3 days</code> → กด <strong>OK</strong></li>
+      </ol>
+      <h3>3.2 ป้องกัน WiFi หลับตอนใช้แบต (เพื่อให้ Heartbeat ส่งต่อเนื่อง)</h3>
+      <ol>
+        <li>กด <code>Win + X</code> → เปิด <strong>Device Manager</strong> → ขยาย <strong>Network adapters</strong></li>
+        <li>คลิกขวาการ์ด WiFi → <strong>Properties</strong> → แท็บ <strong>Power Management</strong></li>
+        <li>เอาเครื่องหมายถูกออกที่ ❌ <code>Allow the computer to turn off this device to save power</code></li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>4. สิทธิ์การใช้งาน &amp; คีย์ลัดฉุกเฉิน</h2>
+      <table>
+        <thead>
+          <tr><th>กลุ่มผู้ใช้</th><th>เวลาใช้งาน / รอบ</th><th>พฤติกรรมระบบ</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>User ทั่วไป</strong></td>
+            <td><strong>4 ชั่วโมง</strong></td>
+            <td>นับถอยหลังมุมขวาล่าง, เตือนที่ 10 นาที และ 5 นาที, หมดเวลา Auto-Logout + ตัด WiFi <code>SPCx</code> หลัง 30 วิ</td>
+          </tr>
+          <tr>
+            <td><strong>Guest</strong></td>
+            <td><strong>3 ชั่วโมง</strong></td>
+            <td>เหมือน User ทั่วไป (จำกัด 3 ชั่วโมง)</td>
+          </tr>
+          <tr>
+            <td><strong>Admin (<code>bypass = true</code>)</strong></td>
+            <td><strong>ไม่จำกัดเวลา (∞)</strong></td>
+            <td>เลือกเข้า Admin Dashboard หรือ Timer Mode ได้ และไม่ถูกตัด WiFi</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout danger">
+        🚨 คีย์ลัดฉุกเฉิน (Kill Switch): กด <code>Ctrl + Shift + F1</code> บนหน้าจอล็อกอิน เพื่อปลดล็อกเมาส์ คืนค่า Task Manager และปิดโปรแกรมทันที
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5. Firebase Realtime Database &amp; Dual-Source Web Dashboard</h2>
+      <ul>
+        <li><strong>Firebase Database URL:</strong> <code>https://cds-notebook-kiosk-default-rtdb.asia-southeast1.firebasedatabase.app</code> (Singapore — ไม่ Pause ตลอดชีพ)</li>
+        <li><strong>Node หลัก:</strong> <code>/users</code> (477+ บัญชีแบบ bcrypt), <code>/devices</code> (สถานะสด + Heartbeat + แบตเตอรี่ + คำสั่งรีโมท), <code>/activity_logs</code> (ประวัติย้อนหลัง)</li>
+        <li><strong>GitHub Repository:</strong> <code>https://github.com/goragodyen-hub/NBService</code></li>
+        <li><strong>Web Dashboard URL (หลังเปิด GitHub Pages):</strong> <code>https://goragodyen-hub.github.io/NBService/kiosk-dashboard/</code></li>
+      </ul>
+      <div class="callout warn">
+        ⚡ Dual-Source Dashboard แสดงได้พร้อมกันทั้งเครื่อง V4 เก่า (☁️ Sheet) และเครื่อง V5 ใหม่ (⚡ Firebase + 🔋 แบตเตอรี่) พร้อมปุ่มสั่ง Clear / Update / Shutdown ระยะไกล (ทำงานภายใน ≤30 วินาทีบนเครื่อง V5)
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>6. การปล่อยอัปเดตอัตโนมัติ (OTA Auto-Update) ในอนาคต</h2>
+      <ol>
+        <li>แก้ไขโค้ดใน <code>LoginSystem_V5/</code> และอัปเดตเลข <code>CURRENT_VERSION</code> ใน <code>src/core/updater.py</code> (เช่น <code>"v5.1.0"</code>)</li>
+        <li>Build ไฟล์ <code>.exe</code> ใหม่ด้วยคำสั่ง:
+          <pre><code>cd "d:\My project\Login\LoginSystem_V5"
+python -m PyInstaller --noconfirm --clean LoginSystem_V5.spec</code></pre>
+        </li>
+        <li>อัปโหลด <code>dist\LoginSystem_V5.exe</code> (ต้องใช้ชื่อไฟล์นี้) ขึ้น GitHub Release ด้วย Tag ใหม่ → เครื่อง V5 ทุกเครื่องจะอัปเดตตัวเองอัตโนมัติ หรือกดปุ่ม <strong>Update All</strong> บน Dashboard ได้ทันที</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>7. การแก้ไขปัญหาเบื้องต้น (Troubleshooting)</h2>
+      <ul>
+        <li><strong>เปิดเครื่องตอนถอดปลั๊กแล้วโปรแกรมไม่เด้ง:</strong> เช็ก Task Scheduler ตามหัวข้อ 3.1</li>
+        <li><strong>Dashboard ขึ้น <code>⚠️ Offline (ค้าง)</code> ทั้งที่เครื่องเปิดอยู่:</strong> เช็กอินเทอร์เน็ตของเครื่อง และเช็ก WiFi Power Management ตามหัวข้อ 3.2</li>
+        <li><strong>ดู Log การทำงานในเครื่อง:</strong> เปิดไฟล์ซ่อน <code>.sys_data\app.log</code> ในโฟลเดอร์เดียวกับ <code>LoginSystem_V5.exe</code></li>
+        <li><strong>เปิดเครื่องครั้งแรกโดยไม่มีเน็ต:</strong> สามารถล็อกอินด้วยแคช 477 บัญชีที่ฝังอยู่ในตัว <code>.exe</code> ได้ทันที</li>
+      </ul>
+    </section>
+
+    <footer class="footer">
+      © IT Center · LoginSystem V5 Deployment Manual
+    </footer>
+  </div>
+</body>
+</html>

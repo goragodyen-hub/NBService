@@ -267,7 +267,7 @@ async function fetchAllSources() {
 
       const lastSeenHb = sheetHeartbeats.get(upperKey) || "";
       const heartbeatAlive = isHeartbeatAlive(lastSeenHb, 150 * 1000);
-      const isInUse = action.toLowerCase() === "login" && heartbeatAlive;
+      const isInUse = action.toLowerCase() === "login";
       const isAlarm = status.toUpperCase() === "ALARM";
 
       mergedMachines.set(upperKey, {
@@ -275,7 +275,7 @@ async function fetchAllSources() {
         deviceId: rawDeviceId,
         machineName: friendlyName,
         user,
-        action: action.toLowerCase() === "login" && !heartbeatAlive ? "Logout (Offline)" : action,
+        action,
         status,
         detail,
         time: formatThaiTime(timeRaw),
@@ -379,13 +379,16 @@ function getStatusInfo(data) {
   if (data.isAlarm) {
     return { class: "status-alarm", text: "🚨 Alarm" };
   }
-  if (data.source === "v5" && data.isInUse && !data.heartbeatAlive) {
-    return { class: "status-in-use", text: "⚠️ Offline (ค้าง)" };
+  if (data.isInUse && !data.heartbeatAlive) {
+    return {
+      class: "status-in-use",
+      text: data.source === "v5" ? "🟡 In Use (No Net · V5)" : "🟡 In Use (No Net)",
+    };
   }
   if (data.isInUse) {
     return {
       class: "status-in-use",
-      text: data.source === "v5" ? "🟢 In Use · V5" : "🟢 In Use",
+      text: data.source === "v5" ? "🟢 In Use (Live · V5)" : "🟢 In Use (Live)",
     };
   }
   if (data.source === "v5" && data.heartbeatAlive) {
