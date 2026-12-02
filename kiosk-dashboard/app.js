@@ -46,6 +46,15 @@ function safeFbKey(raw) {
   return String(raw || "Unknown").trim().replace(/[.#$\[\]/\s]+/g, "_");
 }
 
+function normalizeMachineKey(raw) {
+  // Unify "TRUE 30" == "TRUE-30", "Lenovo 3" == "LENOVO-03", "LENOVO 5" == "LENOVO-05"
+  return String(raw || "")
+    .trim()
+    .toUpperCase()
+    .replace(/[\s_-]+/g, "")
+    .replace(/([A-Z]+)0+(\d+)$/, "$1$2");
+}
+
 function parseSheetDate(dateStr) {
   if (!dateStr) return null;
   const iso = new Date(dateStr);
@@ -324,8 +333,10 @@ async function fetchAllSources() {
         const friendly = String(row[10]).trim();
         const model = row[11] ? String(row[11]).trim() : "";
         deviceNameMap.set(serial.toUpperCase(), friendly);
+        deviceNameMap.set(normalizeMachineKey(serial), friendly);
         if (friendly.toLowerCase() !== "host") {
-          regMap.set(friendly.toUpperCase(), {
+          const normKey = normalizeMachineKey(friendly);
+          regMap.set(normKey, {
             name: friendly,
             serial,
             model,
@@ -341,7 +352,7 @@ async function fetchAllSources() {
       const row = sheetDevicesRows[i];
       if (i === 0 && row[0] && row[0].toLowerCase().includes("device")) continue;
       if (row.length >= 6 && row[0]) {
-        sheetHeartbeats.set(String(row[0]).trim().toUpperCase(), row[5]);
+        sheetHeartbeats.set(normalizeMachineKey(row[0]), row[5]);
       }
     }
 
@@ -361,17 +372,21 @@ async function fetchAllSources() {
       const user = row[1] || "-";
       const rawDeviceId = String(row[2] || "Unknown-PC").trim();
       const upperKey = rawDeviceId.toUpperCase();
-      const friendlyName = deviceNameMap.get(upperKey) || rawDeviceId;
+      const friendlyName =
+        deviceNameMap.get(upperKey) ||
+        deviceNameMap.get(normalizeMachineKey(rawDeviceId)) ||
+        rawDeviceId;
+      const machineKey = normalizeMachineKey(friendlyName);
       const action = String(row[4] || "").trim();
       const status = String(row[5] || "OK").trim();
       const detail = String(row[6] || "-").trim();
 
-      const lastSeenHb = sheetHeartbeats.get(upperKey) || "";
+      const lastSeenHb = sheetHeartbeats.get(normalizeMachineKey(rawDeviceId)) || sheetHeartbeats.get(machineKey) || "";
       const heartbeatAlive = isHeartbeatAlive(lastSeenHb, 150 * 1000);
       const isInUse = action.toLowerCase() === "login";
       const isAlarm = status.toUpperCase() === "ALARM";
 
-      mergedMachines.set(upperKey, {
+      mergedMachines.set(machineKey, {
         source: "v4",
         deviceId: rawDeviceId,
         machineName: friendlyName,
@@ -410,7 +425,12 @@ async function fetchAllSources() {
         if (!dev || typeof dev !== "object") return;
         const deviceId = String(dev.deviceId || key).trim();
         const upperKey = deviceId.toUpperCase();
-        const friendlyName = deviceNameMap.get(upperKey) || dev.name || deviceId;
+        const friendlyName =
+          deviceNameMap.get(upperKey) ||
+          deviceNameMap.get(normalizeMachineKey(deviceId)) ||
+          dev.name ||
+          deviceId;
+        const machineKey = normalizeMachineKey(friendlyName);
         const action = dev.action || "Logout";
         const status = dev.status || "OK";
         const heartbeatAlive = isHeartbeatAlive(dev.lastHeartbeat || dev.lastSeen);
@@ -418,7 +438,7 @@ async function fetchAllSources() {
         const isAlarm = status === "ALARM";
         const rawTime = dev.lastSeen || dev.lastHeartbeat || "";
 
-        mergedMachines.set(upperKey, {
+        mergedMachines.set(machineKey, {
           source: "v5",
           deviceId,
           machineName: friendlyName,
@@ -680,14 +700,14 @@ init();
 // ─── V5 Rollout Tracker (Auto-detected + Manual Firebase Checklist) ───────────
 
 function buildV5TrackerList() {
-  const skipNames = new Set(["TEST_DEVICE_999", "HOST", "UNKNOWN", ""]);
+  const skipNorm = new Set(["TESTDEVICE999", "HOST", "UNKNOWN", "UNKNOWNPC", "ITCOMPUTER", ""]);
   const items = new Map();
 
   // 1. Registered notebooks from SessionLogs J:K
-  registeredRegistry.forEach((info, upperName) => {
-    if (skipNames.has(upperName)) return;
-    items.set(upperName, {
-      key: safeFbKey(upperName),
+  registeredRegistry.forEach((info, normKey) => {
+    if (skipNorm.has(normKey)) return;
+    items.set(normKey, {
+      key: safeFbKey(normKey),
       name: info.name,
       sub: [info.serial, info.model].filter(Boolean).join(" · ") || "ทะเบียนเครื่องกลาง",
       autoV5: false,
@@ -696,21 +716,13 @@ function buildV5TrackerList() {
     });
   });
 
-  // 2. All seen machines (V4 + V5)
-  machinesData.forEach((m) => {
-    const upperName = String(m.machineName || m.deviceId).trim().toUpperCase();
-    const upperId = String(m.deviceId || "").trim().toUpperCase();
-    if (skipNames.has(upperName) || skipNames.has(upperId)) return;
+  // 2. All seen machines (V4 + V5) unified by normalizeMachineKey
+  machinesData.forEach((m, normKey) => {
+    const idNorm = normalizeMachineKey(m.deviceId);
+    if (skipNorm.has(normKey) || skipNorm.has(idNorm)) return;
 
-    // Match either by friendly name or deviceId
-    const existingKey = items.has(upperName)
-      ? upperName
-      : items.has(upperId)
-      ? upperId
-      : upperName;
-
-    const existing = items.get(existingKey) || {
-      key: safeFbKey(existingKey),
+    const existing = items.get(normKey) || {
+      key: safeFbKey(normKey),
       name: m.machineName || m.deviceId,
       sub: m.deviceId !== m.machineName ? m.deviceId : "พบในระบบ",
       autoV5: false,
@@ -722,16 +734,16 @@ function buildV5TrackerList() {
       existing.autoV5 = true;
       existing.sub = `⚡ ออนไลน์ V5 ล่าสุด: ${m.time}`;
     }
-    items.set(existingKey, existing);
+    items.set(normKey, existing);
   });
 
   // 3. Overlay manual checklist from Firebase devices/__v5_checklist
   Object.entries(v5ManualChecklist || {}).forEach(([fbKey, entry]) => {
     if (!entry || typeof entry !== "object") return;
-    const upperName = String(entry.name || fbKey).trim().toUpperCase();
-    if (skipNames.has(upperName)) return;
+    const normKey = normalizeMachineKey(entry.name || fbKey);
+    if (skipNorm.has(normKey)) return;
 
-    const existing = items.get(upperName) || {
+    const existing = items.get(normKey) || {
       key: fbKey,
       name: entry.name || fbKey,
       sub: "เพิ่มเองโดย Admin",
@@ -742,7 +754,7 @@ function buildV5TrackerList() {
     existing.key = fbKey;
     existing.manualChecked = Boolean(entry.checked);
     existing.updatedAt = entry.updatedAt || null;
-    items.set(upperName, existing);
+    items.set(normKey, existing);
   });
 
   return Array.from(items.values()).sort((a, b) => {
