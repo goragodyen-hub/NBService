@@ -290,10 +290,14 @@ async function buildWidget() {
   return w;
 }
 
-const widget = await buildWidget();
-if (config.runsInWidget) {
-  Script.setWidget(widget);
-} else {
-  await widget.presentMedium();
+async function main() {
+  const widget = await buildWidget();
+  if (config.runsInWidget) {
+    Script.setWidget(widget);
+  } else {
+    await widget.presentMedium();
+  }
+  Script.complete();
 }
-Script.complete();
+
+main();
