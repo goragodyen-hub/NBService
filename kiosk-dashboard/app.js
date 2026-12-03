@@ -17,6 +17,14 @@ const FIREBASE_DB_URL =
   "https://cds-notebook-kiosk-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HEARTBEAT_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
 
+// Watched Device Alert Config (LENOVO-04)
+const WATCH_TARGET_KEY = "LENOVO4";
+const WATCH_TARGET_LABEL = "LENOVO-04";
+// Last known activity of LENOVO-04 was 05/11/2026 16:02:13 (+07:00)
+const WATCH_BASELINE_MS = new Date("2026-11-05T16:05:00+07:00").getTime();
+const WATCH_ACK_STORAGE_KEY = "watch_alert_ack_LENOVO4";
+let lastWatchAlertEventMs = 0;
+
 // State
 let machinesData = new Map();
 let recentLogs = [];
@@ -224,6 +232,55 @@ function setupEventListeners() {
       }
     });
   }
+  const watchPill = document.getElementById("watch-status-pill");
+  if (watchPill) {
+    watchPill.addEventListener("click", () => {
+      const target = machinesData.get(WATCH_TARGET_KEY);
+      if (!target) {
+        showToast(`กำลังเฝ้าระวัง ${WATCH_TARGET_LABEL} (ยังไม่พบสัญญาณใหม่)`, "info");
+        return;
+      }
+      const latestMs = Math.max(target.timestampMs || 0, target.lastHeartbeatMs || 0);
+      if (latestMs > WATCH_BASELINE_MS || target.heartbeatAlive) {
+        showWatchAlertModal(target, latestMs);
+      } else {
+        showToast(
+          `👁️ เฝ้าระวัง ${WATCH_TARGET_LABEL} อยู่ — ล่าสุดยังเป็น ${target.time} (${target.user})`,
+          "info"
+        );
+      }
+    });
+  }
+
+  const watchBtnAck = document.getElementById("watch-btn-ack");
+  const watchBtnFocus = document.getElementById("watch-btn-focus");
+  const watchModal = document.getElementById("watch-alert-modal");
+  const ackWatchAlert = () => {
+    if (lastWatchAlertEventMs > 0) {
+      localStorage.setItem(WATCH_ACK_STORAGE_KEY, String(lastWatchAlertEventMs));
+    }
+    if (watchModal) {
+      watchModal.classList.remove("active");
+      watchModal.style.display = "none";
+    }
+  };
+  if (watchBtnAck) {
+    watchBtnAck.addEventListener("click", ackWatchAlert);
+  }
+  if (watchBtnFocus) {
+    watchBtnFocus.addEventListener("click", () => {
+      ackWatchAlert();
+      currentFilter = "all";
+      filterBtns.forEach((b) => b.classList.toggle("active", b.dataset.filter === "all"));
+      renderMachines();
+      const card = document.querySelector(`.machine-card[data-machine-key="${WATCH_TARGET_KEY}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("card-watch-highlight");
+        setTimeout(() => card.classList.remove("card-watch-highlight"), 4000);
+      }
+    });
+  }
 }
 
 // ─── Remote Actions (Auto-routes to Firebase for V5 or Apps Script for V4) ───
@@ -382,6 +439,7 @@ async function fetchAllSources() {
       const detail = String(row[6] || "-").trim();
 
       const lastSeenHb = sheetHeartbeats.get(normalizeMachineKey(rawDeviceId)) || sheetHeartbeats.get(machineKey) || "";
+      const lastHeartbeatMs = (parseSheetDate(lastSeenHb) || new Date(0)).getTime();
       const heartbeatAlive = isHeartbeatAlive(lastSeenHb, 150 * 1000);
       const isInUse = action.toLowerCase() === "login";
       const isAlarm = status.toUpperCase() === "ALARM";
@@ -396,6 +454,8 @@ async function fetchAllSources() {
         detail,
         time: formatThaiTime(timeRaw),
         timestampMs: (parseSheetDate(timeRaw) || new Date(0)).getTime(),
+        lastHeartbeatMs,
+        lastHeartbeatTime: lastSeenHb ? formatThaiTime(lastSeenHb) : "",
         battery: null,
         heartbeatAlive,
         isInUse,
@@ -437,6 +497,8 @@ async function fetchAllSources() {
         const isInUse = action === "Login";
         const isAlarm = status === "ALARM";
         const rawTime = dev.lastSeen || dev.lastHeartbeat || "";
+        const rawHb = dev.lastHeartbeat || dev.lastSeen || "";
+        const lastHeartbeatMs = (parseSheetDate(rawHb) || new Date(0)).getTime();
 
         mergedMachines.set(machineKey, {
           source: "v5",
@@ -448,6 +510,8 @@ async function fetchAllSources() {
           detail: dev.detail || "-",
           time: formatThaiTime(rawTime),
           timestampMs: (parseSheetDate(rawTime) || new Date(0)).getTime(),
+          lastHeartbeatMs,
+          lastHeartbeatTime: rawHb ? formatThaiTime(rawHb) : "",
           battery: typeof dev.battery === "number" ? dev.battery : null,
           heartbeatAlive,
           isInUse,
@@ -482,6 +546,7 @@ async function fetchAllSources() {
     renderMachines();
     renderActivityFeed();
     renderV5Tracker();
+    checkWatchedDeviceAlert(sheetHeartbeats);
 
     if (lastUpdateEl) {
       const now = new Date();
@@ -557,6 +622,7 @@ function renderMachines() {
     const card = clone.querySelector(".machine-card");
     const statusInfo = getStatusInfo(data);
     card.classList.add(statusInfo.class);
+    card.dataset.machineKey = normalizeMachineKey(data.machineName || data.deviceId);
 
     clone.querySelector(".machine-name").textContent = data.machineName;
     clone.querySelector(".status-badge").textContent = statusInfo.text;
@@ -862,4 +928,125 @@ function renderV5Tracker() {
 
     bodyEl.appendChild(row);
   });
+}
+
+// ─── Watched Device Alert (LENOVO-04) ─────────────────────────────────────────
+
+function playWatchAlertSound() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [880, 1174.66, 1318.51];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + idx * 0.14);
+      osc.stop(ctx.currentTime + idx * 0.14 + 0.24);
+    });
+  } catch {
+    // Ignore browser autoplay restrictions
+  }
+}
+
+function showWatchAlertModal(target, latestMs) {
+  const modal = document.getElementById("watch-alert-modal");
+  if (!modal) return;
+
+  lastWatchAlertEventMs = latestMs;
+
+  const isOnlineNow = Boolean(target.heartbeatAlive);
+  const srcText = target.source === "v5" ? "⚡ Firebase (V5 Realtime)" : "☁️ Google Sheets (V4)";
+  const timeText =
+    target.lastHeartbeatMs && target.lastHeartbeatMs > (target.timestampMs || 0)
+      ? `${target.lastHeartbeatTime} (Heartbeat)`
+      : target.time || "-";
+
+  const titleEl = document.getElementById("watch-alert-title");
+  const subEl = document.getElementById("watch-alert-subtitle");
+  const nameEl = document.getElementById("watch-dev-name");
+  const srcEl = document.getElementById("watch-dev-source");
+  const userEl = document.getElementById("watch-dev-user");
+  const actionEl = document.getElementById("watch-dev-action");
+  const timeEl = document.getElementById("watch-dev-time");
+  const detailEl = document.getElementById("watch-dev-detail");
+
+  if (titleEl) titleEl.textContent = `🚨 ตรวจพบเครื่อง ${target.machineName || WATCH_TARGET_LABEL} โผล่มาแล้ว!`;
+  if (subEl) {
+    subEl.textContent = isOnlineNow
+      ? "เครื่องกำลังออนไลน์อยู่ในขณะนี้!"
+      : "พบประวัติการใช้งานหรือสัญญาณใหม่จากเครื่องที่เฝ้าระวัง";
+  }
+  if (nameEl) nameEl.textContent = target.machineName || WATCH_TARGET_LABEL;
+  if (srcEl) srcEl.textContent = srcText;
+  if (userEl) userEl.textContent = target.user || "-";
+  if (actionEl) {
+    actionEl.textContent = `${target.action || "-"}${isOnlineNow ? " (🟢 Online)" : ""}`;
+  }
+  if (timeEl) timeEl.textContent = timeText;
+  if (detailEl) detailEl.textContent = target.detail || "-";
+
+  modal.style.display = "flex";
+  setTimeout(() => modal.classList.add("active"), 10);
+  playWatchAlertSound();
+}
+
+function checkWatchedDeviceAlert(sheetHeartbeats) {
+  const pill = document.getElementById("watch-status-pill");
+  let target = machinesData.get(WATCH_TARGET_KEY);
+
+  // Also check if LENOVO-04 appeared ONLY in sheetHeartbeats (Devices tab) without a SessionLog row
+  const hbRaw = sheetHeartbeats ? sheetHeartbeats.get(WATCH_TARGET_KEY) : "";
+  const hbMs = hbRaw ? (parseSheetDate(hbRaw) || new Date(0)).getTime() : 0;
+
+  if (!target && hbMs > WATCH_BASELINE_MS) {
+    target = {
+      source: "v4",
+      deviceId: WATCH_TARGET_LABEL,
+      machineName: WATCH_TARGET_LABEL,
+      user: "-",
+      action: "Heartbeat",
+      detail: "พบสัญญาณเชื่อมต่อจากแท็บ Devices",
+      time: formatThaiTime(hbRaw),
+      timestampMs: hbMs,
+      lastHeartbeatMs: hbMs,
+      lastHeartbeatTime: formatThaiTime(hbRaw),
+      heartbeatAlive: isHeartbeatAlive(hbRaw, 150 * 1000),
+    };
+  }
+
+  if (!target) {
+    if (pill) pill.classList.remove("detected");
+    return;
+  }
+
+  const latestMs = Math.max(target.timestampMs || 0, target.lastHeartbeatMs || 0, hbMs);
+  const detected = latestMs > WATCH_BASELINE_MS || Boolean(target.heartbeatAlive);
+
+  if (pill) {
+    pill.classList.toggle("detected", detected);
+    const labelSpan = pill.querySelector("span:last-child");
+    if (labelSpan) {
+      labelSpan.textContent = detected
+        ? `🚨 พบสัญญาณ: ${WATCH_TARGET_LABEL}!`
+        : `เฝ้าระวัง: ${WATCH_TARGET_LABEL}`;
+    }
+  }
+
+  if (!detected) return;
+
+  const ackedMs = parseInt(localStorage.getItem(WATCH_ACK_STORAGE_KEY) || "0", 10);
+  const modal = document.getElementById("watch-alert-modal");
+  const isAlreadyOpen = modal && modal.style.display === "flex";
+
+  if (latestMs > ackedMs && !isAlreadyOpen) {
+    showWatchAlertModal(target, latestMs);
+  }
 }
