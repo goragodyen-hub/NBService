@@ -440,6 +440,79 @@ async function sendRemoteCommand(machine, command) {
   }
 }
 
+async function sendRemoteMessage(machine, message) {
+  const key = safeFbKey(machine.deviceId);
+  const nowIso = new Date().toISOString();
+  await fbFetch(`devices/${key}.json`, {
+    method: "PATCH",
+    body: JSON.stringify({
+      deviceId: machine.deviceId,
+      remoteMessage: message,
+      remoteMessageAt: nowIso,
+    }),
+  });
+  await fbFetch("activity_logs.json", {
+    method: "POST",
+    body: JSON.stringify({
+      timestamp: nowIso,
+      deviceId: machine.deviceId,
+      user: "Admin",
+      action: "Remote Message",
+      status: "OK",
+      detail: `Sent popup: ${message}`,
+    }),
+  });
+}
+
+function openSendMessageModal(machine) {
+  const modal = document.getElementById("send-msg-modal");
+  const titleEl = document.getElementById("send-msg-title");
+  const inputEl = document.getElementById("send-msg-input");
+  const btnCancel = document.getElementById("send-msg-cancel");
+  const btnConfirm = document.getElementById("send-msg-confirm");
+  if (!modal || !inputEl) return;
+
+  if (titleEl) titleEl.textContent = `💬 ส่งข้อความ Popup → ${machine.machineName}`;
+  inputEl.value = "";
+  modal.style.display = "flex";
+  setTimeout(() => {
+    modal.classList.add("active");
+    inputEl.focus();
+  }, 10);
+
+  modal.querySelectorAll(".msg-preset-chip").forEach((chip) => {
+    chip.onclick = () => {
+      inputEl.value = chip.dataset.msg || "";
+      inputEl.focus();
+    };
+  });
+
+  const close = () => {
+    modal.classList.remove("active");
+    modal.style.display = "none";
+    btnCancel.onclick = null;
+    btnConfirm.onclick = null;
+  };
+
+  btnCancel.onclick = close;
+  btnConfirm.onclick = async () => {
+    const msg = inputEl.value.trim();
+    if (!msg) {
+      showToast("กรุณาพิมพ์ข้อความที่ต้องการส่งครับ", "error");
+      inputEl.focus();
+      return;
+    }
+    close();
+    try {
+      await sendRemoteMessage(machine, msg);
+      showToast(`ส่งข้อความ Popup ไปรอที่ ${machine.machineName} เรียบร้อยแล้ว!`, "success");
+      setTimeout(fetchAllSources, 1000);
+    } catch {
+      showToast("ส่งข้อความไม่สำเร็จ กรุณาลองใหม่", "error");
+    }
+  };
+}
+
 async function clearDeviceSession(machine) {
   if (machine.source === "v5") {
     const key = safeFbKey(machine.deviceId);
@@ -767,9 +840,14 @@ function renderMachines() {
     const battText = data.battery !== null ? `🔋 ${data.battery}% · ` : "";
     clone.querySelector(".action-type").textContent = `${battText}${srcTag} · ${data.action}`;
 
+    const btnMsg = clone.querySelector(".btn-card-msg");
     const btnClear = clone.querySelector(".btn-card-clear");
     const btnUpdate = clone.querySelector(".btn-card-update");
     const btnShutdown = clone.querySelector(".btn-card-shutdown");
+
+    if (btnMsg) {
+      btnMsg.addEventListener("click", () => openSendMessageModal(data));
+    }
 
     if (data.isInUse || data.isAlarm) {
       btnClear.style.display = "inline-flex";

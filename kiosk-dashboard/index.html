@@ -24,7 +24,7 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="style.css?v=11">
+    <link rel="stylesheet" href="style.css?v=12">
     <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
 </head>
@@ -79,7 +79,7 @@
                 </div>
                 <div>
                     <h1>ระบบติดตามเครื่องโน๊ตบุ๊ค <span class="accent-blue">วิชาการ</span></h1>
-                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.5 Royal Clay</p>
+                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.6 Royal Clay</p>
                 </div>
             </div>
 
@@ -188,6 +188,9 @@
             <div class="card-footer">
                 <span class="action-type">Logout</span>
                 <div class="action-buttons">
+                    <button class="btn-card-msg" title="ส่งข้อความ Popup แจ้งเตือนไปที่หน้าจอเครื่องนี้">
+                        <i class="fa-solid fa-comment-dots"></i> แจ้งเตือน
+                    </button>
                     <button class="btn-card-clear" title="Clear Session" style="display: none;">
                         <i class="fa-solid fa-rotate-left"></i> Clear
                     </button>
@@ -286,6 +289,29 @@
         </div>
     </div>
 
+    <!-- Remote Message Popup Sender Modal (V5.6) -->
+    <div id="send-msg-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fa-solid fa-comment-dots modal-icon"></i>
+                <h3 id="send-msg-title">💬 ส่งข้อความ Popup ไปที่เครื่อง</h3>
+            </div>
+            <div class="modal-body send-msg-body">
+                <p class="send-msg-hint">ข้อความจะเด้งเป็นหน้าต่างแจ้งเตือนค้างบนสุดที่เครื่องปลายทาง (รองรับ V5.1 ขึ้นไป — ถ้าเครื่องออฟไลน์จะรอเด้งทันทีเมื่อต่อเน็ต)</p>
+                <div class="msg-preset-list">
+                    <button type="button" class="msg-preset-chip" data-msg="กรุณานำเครื่องโน้ตบุ๊กส่งคืนห้องวิชาการ / IT ด่วน!">🔁 ทวงคืนเครื่องด่วน</button>
+                    <button type="button" class="msg-preset-chip" data-msg="ใกล้หมดเวลาใช้งาน กรุณาบันทึกงานและนำเครื่องส่งคืนด้วยครับ">⏰ เตือนหมดเวลา</button>
+                    <button type="button" class="msg-preset-chip" data-msg="กรุณาติดต่อเจ้าหน้าที่ห้อง IT ด่วนครับ">📞 ติดต่อห้อง IT</button>
+                </div>
+                <textarea id="send-msg-input" class="send-msg-input" rows="3" maxlength="250" placeholder="พิมพ์ข้อความที่ต้องการให้เด้งบนหน้าจอเครื่องนี้..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button id="send-msg-cancel" type="button" class="btn-modal-cancel">ยกเลิก</button>
+                <button id="send-msg-confirm" type="button" class="btn-modal-confirm">ส่ง Popup ทันที →</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Royal Clay Modal -->
     <div id="custom-modal" class="modal-overlay" style="display: none;">
         <div class="modal-content">
@@ -318,7 +344,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=15"></script>
+    <script src="app.js?v=16"></script>
 
     <script>
         if ('serviceWorker' in navigator) {

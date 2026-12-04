@@ -134,7 +134,7 @@ def main():
         if command == 'logout':
             print("[RemoteCmd] Executing remote logout...")
             google_sync.set_remote_command(machine_id, 'none')
-            if active_app:
+            if active_app and not isinstance(active_app, LoginWindow):
                 def do_logout():
                     active_app.action = 'logout'
                     active_app.destroy()
@@ -142,6 +142,8 @@ def main():
                     active_app.after(0, do_logout)
                 except Exception:
                     pass
+            else:
+                print("[RemoteCmd] Already on LoginWindow; skipping destroy to keep kiosk locked.")
         elif command == 'shutdown':
             print("[RemoteCmd] Executing remote shutdown...")
             google_sync.set_remote_command(machine_id, 'none')
@@ -173,8 +175,27 @@ def main():
             
             threading.Thread(target=remote_update_task, daemon=True).start()
 
-    # เปิดระบบ Heartbeat + รอรับคำสั่งรีโมท (logout/shutdown/update) ทุกๆ 30 วินาที
-    google_sync.start_command_poller(callback=handle_remote_command, interval=30)
+    def handle_remote_message(message):
+        machine_id = os.environ.get('COMPUTERNAME', 'Unknown')
+        def _show_popup():
+            try:
+                title = f"🚨 แจ้งเตือนจากผู้ดูแลระบบ ({machine_id})"
+                body = f"{message}\n\n— ระบบติดตามเครื่องโน้ตบุ๊ก วิชาการ —"
+                # MB_OK (0x0) | MB_ICONWARNING (0x30) | MB_SYSTEMMODAL (0x1000) | MB_SETFOREGROUND (0x10000) | MB_TOPMOST (0x40000)
+                ctypes.windll.user32.MessageBoxW(0, body, title, 0x00051030)
+                google_sync.log_remote_event(
+                    "SYSTEM",
+                    "Message Read",
+                    f"User acknowledged alert: {message[:80]}",
+                    status="OK",
+                    target_device_id=machine_id,
+                )
+            except Exception as e:
+                print(f"[RemoteMsg] Failed to show popup: {e}")
+        threading.Thread(target=_show_popup, daemon=True).start()
+
+    # เปิดระบบ Heartbeat + รอรับคำสั่งรีโมท (logout/shutdown/update) + ข้อความ Popup ทุกๆ 30 วินาที
+    google_sync.start_command_poller(callback=handle_remote_command, interval=30, message_callback=handle_remote_message)
     
     # เปิดระบบสายลับ ดักยิงข้อมูลค้างท่อเมื่อมีเน็ตทุกๆ 30 วินาที
     google_sync.start_flush_poller(interval=30)
@@ -250,6 +271,7 @@ def main():
                 selected_mode = selector.run()
                 
                 if selected_mode == 'logout':
+                    google_sync.log_remote_event(username, "Logout", f"Admin logged out from mode selection on {machine_id}", status="OK")
                     db_manager.end_session(session_id)
                     continue
                 

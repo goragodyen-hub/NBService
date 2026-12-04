@@ -95,21 +95,46 @@ class FirebaseSync:
             return
 
         machine_id = os.environ.get("COMPUTERNAME", "Unknown")
+        dev_key = safe_fb_key(machine_id)
+        last_flushed = None
         for log in logs:
             try:
+                now_iso = datetime.now(timezone.utc).isoformat()
+                detail_txt = f"{log['detail']} (Offline: {log['timestamp']})"
                 log_entry = {
-                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                    "timestamp": now_iso,
                     "deviceId": machine_id,
                     "user": log["user"],
                     "action": log["action"],
                     "status": log.get("status", "OK"),
-                    "detail": f"{log['detail']} (Offline: {log['timestamp']})",
+                    "detail": detail_txt,
                 }
                 self._request("activity_logs.json", method="POST", payload=log_entry)
                 self.db.delete_offline_log(log["id"])
+                last_flushed = log_entry
                 print(f"[FirebaseSync] Flushed offline log ID {log['id']} successfully.")
             except Exception:
                 break
+
+        # Also update device current status so Dashboard reflects the latest offline login/logout
+        if last_flushed:
+            try:
+                patch = {
+                    "deviceId": machine_id,
+                    "name": machine_id,
+                    "action": last_flushed["action"],
+                    "status": last_flushed["status"],
+                    "username": last_flushed["user"],
+                    "detail": last_flushed["detail"],
+                    "lastSeen": last_flushed["timestamp"],
+                    "lastHeartbeat": last_flushed["timestamp"],
+                }
+                batt = get_battery_percent()
+                if batt is not None:
+                    patch["battery"] = batt
+                self._request(f"devices/{dev_key}.json", method="PATCH", payload=patch)
+            except Exception:
+                pass
 
     def start_flush_poller(self, interval=30):
         def poller():
@@ -196,7 +221,32 @@ class FirebaseSync:
             print(f"[FirebaseSync] set_remote_command error: {e}")
             return False
 
-    def start_command_poller(self, callback, interval=30):
+    def check_remote_message(self):
+        machine_id = os.environ.get("COMPUTERNAME", "Unknown")
+        dev_key = safe_fb_key(machine_id)
+        try:
+            msg = self._request(f"devices/{dev_key}/remoteMessage.json", method="GET", timeout=8)
+            if isinstance(msg, str) and msg.strip():
+                return msg.strip()
+        except Exception:
+            pass
+        return None
+
+    def clear_remote_message(self, target_id=None):
+        machine_id = target_id if target_id else os.environ.get("COMPUTERNAME", "Unknown")
+        dev_key = safe_fb_key(machine_id)
+        try:
+            self._request(
+                f"devices/{dev_key}.json",
+                method="PATCH",
+                payload={"remoteMessage": ""},
+                timeout=8,
+            )
+            return True
+        except Exception:
+            return False
+
+    def start_command_poller(self, callback, interval=30, message_callback=None):
         def poller():
             while True:
                 try:
@@ -205,6 +255,12 @@ class FirebaseSync:
                     if cmd and cmd != "none":
                         print(f"[FirebaseSync] Received remote command: {cmd}")
                         callback(cmd)
+                    if message_callback:
+                        msg = self.check_remote_message()
+                        if msg:
+                            print(f"[FirebaseSync] Received remote message: {msg}")
+                            self.clear_remote_message()
+                            message_callback(msg)
                 except Exception as e:
                     print(f"[FirebaseSync] Poller error: {e}")
                 time.sleep(interval)
@@ -219,6 +275,8 @@ class FirebaseSync:
                 return {}
             result = {}
             for key, dev in data.items():
+                if key == "__v5_checklist":
+                    continue
                 if not isinstance(dev, dict):
                     continue
                 mid = dev.get("deviceId") or key

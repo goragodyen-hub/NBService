@@ -1348,3 +1348,80 @@ body {
   background: linear-gradient(180deg, #f87171 0%, #dc2626 100%) !important;
   color: #ffffff !important;
 }
+
+/* =========================================================
+   REMOTE MESSAGE POPUP SENDER (V5.6)
+   ========================================================= */
+.btn-card-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+  color: #ffffff;
+  font-family: var(--font-main);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+  transition: transform 0.15s ease;
+}
+
+.btn-card-msg:hover {
+  transform: translateY(-1px);
+}
+
+.send-msg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.send-msg-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.msg-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.msg-preset-chip {
+  padding: 6px 11px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: var(--royal-dark);
+  font-family: var(--font-main);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.msg-preset-chip:hover {
+  background: #e3ecff;
+  border-color: var(--royal);
+}
+
+.send-msg-input {
+  width: 100%;
+  border: 2px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-family: var(--font-main);
+  font-size: 0.92rem;
+  color: var(--ink);
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.send-msg-input:focus {
+  border-color: var(--royal);
+}
