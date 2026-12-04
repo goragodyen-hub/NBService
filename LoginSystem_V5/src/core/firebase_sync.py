@@ -48,7 +48,7 @@ class FirebaseSync:
             raw = resp.read().decode("utf-8")
             return json.loads(raw) if raw else None
 
-    def log_remote_event(self, user, action, detail, status="OK", target_device_id=None):
+    def log_remote_event(self, user, action, detail, status="OK", target_device_id=None, update_device=True):
         machine_id = target_device_id if target_device_id else os.environ.get("COMPUTERNAME", "Unknown")
         dev_key = safe_fb_key(machine_id)
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -56,20 +56,21 @@ class FirebaseSync:
 
         def send_log():
             try:
-                device_patch = {
-                    "deviceId": machine_id,
-                    "name": machine_id,
-                    "action": action,
-                    "status": status,
-                    "username": user,
-                    "detail": detail,
-                    "lastSeen": now_iso,
-                    "lastHeartbeat": now_iso,
-                }
-                if batt is not None:
-                    device_patch["battery"] = batt
+                if update_device:
+                    device_patch = {
+                        "deviceId": machine_id,
+                        "name": machine_id,
+                        "action": action,
+                        "status": status,
+                        "username": user,
+                        "detail": detail,
+                        "lastSeen": now_iso,
+                        "lastHeartbeat": now_iso,
+                    }
+                    if batt is not None:
+                        device_patch["battery"] = batt
 
-                self._request(f"devices/{dev_key}.json", method="PATCH", payload=device_patch)
+                    self._request(f"devices/{dev_key}.json", method="PATCH", payload=device_patch)
 
                 log_entry = {
                     "timestamp": now_iso,

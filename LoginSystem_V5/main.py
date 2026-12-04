@@ -189,6 +189,7 @@ def main():
                     f"User acknowledged alert: {message[:80]}",
                     status="OK",
                     target_device_id=machine_id,
+                    update_device=False,
                 )
             except Exception as e:
                 print(f"[RemoteMsg] Failed to show popup: {e}")
