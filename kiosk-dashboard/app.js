@@ -25,6 +25,15 @@ const WATCH_BASELINE_MS = new Date("2026-11-05T16:05:00+07:00").getTime();
 const WATCH_ACK_STORAGE_KEY = "watch_alert_ack_LENOVO4";
 let lastWatchAlertEventMs = 0;
 
+// Dashboard Password Gate (Salted SHA-256 — plain PIN is never stored in repo)
+const DASHBOARD_PIN_SALT = "kiosk-v5-royal-gate:";
+const DASHBOARD_PIN_HASH =
+  "c75e8fa6ee0206a3d1f4c619608f871a44601b60a867c6649c692843e57725a0";
+const DASHBOARD_AUTH_KEY = "kiosk_dashboard_auth_v1";
+let dashboardStarted = false;
+let authFailCount = 0;
+let authLockedUntil = 0;
+
 // State
 let machinesData = new Map();
 let recentLogs = [];
@@ -44,10 +53,121 @@ const btnRefresh = document.getElementById("force-refresh-btn");
 const filterBtns = document.querySelectorAll(".filter-btn");
 
 function init() {
+  setupAuthGate();
+}
+
+function startDashboard() {
+  if (dashboardStarted) return;
+  dashboardStarted = true;
   setupEventListeners();
   fetchAllSources();
   startFirebaseStream();
   setInterval(fetchAllSources, 30000);
+}
+
+async function sha256Hex(text) {
+  const data = new TextEncoder().encode(text);
+  const hashBuf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function isAuthValid() {
+  return (
+    localStorage.getItem(DASHBOARD_AUTH_KEY) === DASHBOARD_PIN_HASH ||
+    sessionStorage.getItem(DASHBOARD_AUTH_KEY) === DASHBOARD_PIN_HASH
+  );
+}
+
+function lockDashboard() {
+  localStorage.removeItem(DASHBOARD_AUTH_KEY);
+  sessionStorage.removeItem(DASHBOARD_AUTH_KEY);
+  window.location.reload();
+}
+
+function setupAuthGate() {
+  const gate = document.getElementById("auth-gate");
+  const form = document.getElementById("auth-form");
+  const input = document.getElementById("auth-pin-input");
+  const eyeBtn = document.getElementById("auth-eye-btn");
+  const rememberChk = document.getElementById("auth-remember-chk");
+  const errEl = document.getElementById("auth-error-msg");
+  const card = gate ? gate.querySelector(".auth-card") : null;
+
+  if (!gate || isAuthValid()) {
+    if (gate) gate.classList.add("unlocked");
+    startDashboard();
+    return;
+  }
+
+  if (input) {
+    setTimeout(() => input.focus(), 120);
+    input.addEventListener("input", () => {
+      input.value = input.value.replace(/\D/g, "").slice(0, 6);
+      if (errEl) errEl.textContent = "";
+    });
+  }
+
+  if (eyeBtn && input) {
+    eyeBtn.addEventListener("click", () => {
+      const showing = input.type === "text";
+      input.type = showing ? "password" : "text";
+      eyeBtn.innerHTML = showing
+        ? '<i class="fa-regular fa-eye"></i>'
+        : '<i class="fa-regular fa-eye-slash"></i>';
+    });
+  }
+
+  if (form && input) {
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now < authLockedUntil) {
+        const sec = Math.ceil((authLockedUntil - now) / 1000);
+        if (errEl) errEl.textContent = `กรอกผิดหลายครั้ง กรุณารออีก ${sec} วินาที`;
+        return;
+      }
+
+      const pin = input.value.trim();
+      if (pin.length < 6) {
+        if (errEl) errEl.textContent = "กรุณากรอกรหัสผ่านให้ครบ 6 หลัก";
+        return;
+      }
+
+      try {
+        const digest = await sha256Hex(DASHBOARD_PIN_SALT + pin);
+        if (digest === DASHBOARD_PIN_HASH) {
+          authFailCount = 0;
+          if (rememberChk && rememberChk.checked) {
+            localStorage.setItem(DASHBOARD_AUTH_KEY, DASHBOARD_PIN_HASH);
+          } else {
+            sessionStorage.setItem(DASHBOARD_AUTH_KEY, DASHBOARD_PIN_HASH);
+          }
+          gate.classList.add("unlocked");
+          startDashboard();
+        } else {
+          authFailCount++;
+          input.value = "";
+          input.focus();
+          if (card) {
+            card.classList.remove("shake");
+            void card.offsetWidth;
+            card.classList.add("shake");
+          }
+          if (authFailCount >= 5) {
+            authLockedUntil = Date.now() + 15000;
+            authFailCount = 0;
+            if (errEl) errEl.textContent = "กรอกผิด 5 ครั้ง กรุณารอ 15 วินาทีแล้วลองใหม่";
+          } else {
+            if (errEl) errEl.textContent = "รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง";
+          }
+        }
+      } catch (err) {
+        if (errEl) errEl.textContent = "ไม่สามารถตรวจสอบรหัสผ่านได้ (กรุณาเปิดผ่าน HTTPS)";
+      }
+    });
+  }
 }
 
 function safeFbKey(raw) {
@@ -104,6 +224,18 @@ function setupEventListeners() {
     btnRefresh.addEventListener("click", () => {
       fetchAllSources();
       showToast("รีเฟรชข้อมูล V4 + V5 เรียบร้อยแล้ว", "info");
+    });
+  }
+
+  const btnLockDash = document.getElementById("lock-dashboard-btn");
+  if (btnLockDash) {
+    btnLockDash.addEventListener("click", () => {
+      showCustomConfirm(
+        "🔒 ล็อกหน้าจอ Dashboard",
+        "ต้องการล็อกหน้าจอ Dashboard และออกจากระบบบนอุปกรณ์นี้ใช่หรือไม่?",
+        false,
+        () => lockDashboard()
+      );
     });
   }
 

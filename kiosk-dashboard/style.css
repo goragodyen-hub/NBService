@@ -1163,3 +1163,188 @@ body {
   outline-offset: 2px;
   animation: watchPulse 1s ease 3;
 }
+
+/* =========================================================
+   ROYAL CLAY PASSWORD LOCK SCREEN (V5.5)
+   ========================================================= */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(23, 46, 110, 0.94) 0%, rgba(45, 84, 184, 0.92) 55%, rgba(59, 130, 246, 0.92) 100%);
+  backdrop-filter: blur(14px);
+}
+
+.auth-gate.unlocked {
+  display: none;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 390px;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 30px;
+  padding: 34px 28px 30px;
+  text-align: center;
+  box-shadow:
+    0 24px 60px rgba(15, 23, 42, 0.36),
+    inset 0 6px 12px rgba(255, 255, 255, 0.9),
+    inset 0 -6px 14px rgba(45, 84, 184, 0.12);
+}
+
+.auth-card.shake {
+  animation: authShake 0.36s ease;
+}
+
+@keyframes authShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px); }
+  40% { transform: translateX(10px); }
+  60% { transform: translateX(-7px); }
+  80% { transform: translateX(7px); }
+}
+
+.auth-logo-wrap {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 14px;
+  border-radius: 22px;
+  background: #eef3fc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 10px 22px rgba(45, 84, 184, 0.2),
+    inset 0 4px 8px rgba(255, 255, 255, 0.95);
+}
+
+.auth-logo {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.auth-title {
+  margin: 0 0 6px;
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.auth-subtitle {
+  margin: 0 0 22px;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #f1f5fb;
+  border: 2px solid #d5e0f5;
+  border-radius: 18px;
+  padding: 4px 12px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.auth-input-wrap:focus-within {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 4px rgba(45, 84, 184, 0.16);
+}
+
+.auth-input-icon {
+  color: var(--royal);
+  font-size: 1rem;
+  margin-left: 4px;
+}
+
+.auth-input-wrap input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 12px 10px;
+  font-family: var(--font-main);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.45em;
+  text-align: center;
+  color: var(--ink);
+  outline: none;
+  width: 100%;
+}
+
+.auth-eye-btn {
+  border: none;
+  background: transparent;
+  color: #64748b;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.auth-remember {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.auth-remember input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--royal);
+}
+
+.auth-error-msg {
+  min-height: 20px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 18px;
+  background: var(--royal-grad);
+  color: #ffffff;
+  font-family: var(--font-main);
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow:
+    0 10px 22px rgba(45, 84, 184, 0.34),
+    inset 0 4px 8px rgba(255, 255, 255, 0.35);
+  transition: transform 0.15s ease;
+}
+
+.auth-submit-btn:hover {
+  transform: translateY(-2px);
+}
+
+.auth-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn-lock-dash {
+  background: linear-gradient(180deg, #f87171 0%, #dc2626 100%) !important;
+  color: #ffffff !important;
+}

@@ -4,8 +4,8 @@
  * Network-first for app shell so updates always appear immediately.
  */
 
-const CACHE_NAME = 'kiosk-dashboard-v6';
-const STATIC_CACHE = 'kiosk-static-v6';
+const CACHE_NAME = 'kiosk-dashboard-v7';
+const STATIC_CACHE = 'kiosk-static-v7';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

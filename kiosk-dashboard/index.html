@@ -24,11 +24,52 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
     <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
 </head>
 <body>
+    <!-- Royal Clay Password Lock Screen -->
+    <div id="auth-gate" class="auth-gate" aria-modal="true" role="dialog">
+        <div class="auth-card">
+            <div class="auth-logo-wrap">
+                <img src="logo.png" alt="Kiosk Logo" class="auth-logo">
+            </div>
+            <h2 class="auth-title">Kiosk Monitor <span class="accent-blue">Admin</span></h2>
+            <p class="auth-subtitle">กรอกรหัสผ่าน 6 หลักเพื่อเข้าสู่หน้า Dashboard</p>
+
+            <form id="auth-form" class="auth-form" autocomplete="off">
+                <div class="auth-input-wrap">
+                    <i class="fa-solid fa-lock auth-input-icon"></i>
+                    <input
+                        id="auth-pin-input"
+                        type="password"
+                        inputmode="numeric"
+                        pattern="[0-9]*"
+                        maxlength="6"
+                        placeholder="••••••"
+                        autocomplete="off"
+                        required
+                    />
+                    <button type="button" id="auth-eye-btn" class="auth-eye-btn" title="แสดง/ซ่อนรหัสผ่าน">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </div>
+
+                <label class="auth-remember">
+                    <input type="checkbox" id="auth-remember-chk" checked />
+                    <span>จำการปลดล็อกไว้บนเครื่องนี้</span>
+                </label>
+
+                <div id="auth-error-msg" class="auth-error-msg"></div>
+
+                <button type="submit" id="auth-submit-btn" class="auth-submit-btn">
+                    <i class="fa-solid fa-unlock-keyhole"></i> ปลดล็อกเข้าใช้งาน →
+                </button>
+            </form>
+        </div>
+    </div>
+
     <div class="app-container">
         <!-- 3D Royal Blue Clay Header -->
         <header class="header">
@@ -38,7 +79,7 @@
                 </div>
                 <div>
                     <h1>ระบบติดตามเครื่องโน๊ตบุ๊ค <span class="accent-blue">วิชาการ</span></h1>
-                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.4 Royal Clay</p>
+                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.5 Royal Clay</p>
                 </div>
             </div>
 
@@ -71,6 +112,9 @@
                 </button>
                 <button id="force-refresh-btn" class="btn-refresh" title="Refresh Data">
                     <i class="fa-solid fa-rotate-right"></i>
+                </button>
+                <button id="lock-dashboard-btn" class="btn-refresh btn-lock-dash" title="ล็อกหน้าจอ Dashboard">
+                    <i class="fa-solid fa-lock"></i>
                 </button>
                 <button id="menu-toggle-btn" class="btn-menu" title="Recent Activity">
                     <i class="fa-solid fa-bars"></i>
@@ -274,7 +318,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=13"></script>
+    <script src="app.js?v=14"></script>
 
     <script>
         if ('serviceWorker' in navigator) {
