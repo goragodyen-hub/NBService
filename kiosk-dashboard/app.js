@@ -25,10 +25,12 @@ const WATCH_BASELINE_MS = new Date("2026-11-05T16:05:00+07:00").getTime();
 const WATCH_ACK_STORAGE_KEY = "watch_alert_ack_LENOVO4";
 let lastWatchAlertEventMs = 0;
 
-// Dashboard Password Gate (Salted SHA-256 — plain PIN is never stored in repo)
+// Dashboard Password Gate (Salted SHA-256 — plain PINs are never stored in repo)
 const DASHBOARD_PIN_SALT = "kiosk-v5-royal-gate:";
-const DASHBOARD_PIN_HASH =
-  "c75e8fa6ee0206a3d1f4c619608f871a44601b60a867c6649c692843e57725a0";
+const DASHBOARD_PIN_HASHES = new Set([
+  "c75e8fa6ee0206a3d1f4c619608f871a44601b60a867c6649c692843e57725a0", // Primary 6-digit PIN
+  "25b20f6c4e5656184e11982a8eb6f0c839ba49b27eaa3560dee45a08b5bd676a", // Backup 4-digit PIN
+]);
 const DASHBOARD_AUTH_KEY = "kiosk_dashboard_auth_v1";
 let dashboardStarted = false;
 let authFailCount = 0;
@@ -74,10 +76,9 @@ async function sha256Hex(text) {
 }
 
 function isAuthValid() {
-  return (
-    localStorage.getItem(DASHBOARD_AUTH_KEY) === DASHBOARD_PIN_HASH ||
-    sessionStorage.getItem(DASHBOARD_AUTH_KEY) === DASHBOARD_PIN_HASH
-  );
+  const localVal = localStorage.getItem(DASHBOARD_AUTH_KEY) || "";
+  const sessVal = sessionStorage.getItem(DASHBOARD_AUTH_KEY) || "";
+  return DASHBOARD_PIN_HASHES.has(localVal) || DASHBOARD_PIN_HASHES.has(sessVal);
 }
 
 function lockDashboard() {
@@ -130,19 +131,19 @@ function setupAuthGate() {
       }
 
       const pin = input.value.trim();
-      if (pin.length < 6) {
-        if (errEl) errEl.textContent = "กรุณากรอกรหัสผ่านให้ครบ 6 หลัก";
+      if (pin.length < 4) {
+        if (errEl) errEl.textContent = "กรุณากรอกรหัสผ่านให้ครบ";
         return;
       }
 
       try {
         const digest = await sha256Hex(DASHBOARD_PIN_SALT + pin);
-        if (digest === DASHBOARD_PIN_HASH) {
+        if (DASHBOARD_PIN_HASHES.has(digest)) {
           authFailCount = 0;
           if (rememberChk && rememberChk.checked) {
-            localStorage.setItem(DASHBOARD_AUTH_KEY, DASHBOARD_PIN_HASH);
+            localStorage.setItem(DASHBOARD_AUTH_KEY, digest);
           } else {
-            sessionStorage.setItem(DASHBOARD_AUTH_KEY, DASHBOARD_PIN_HASH);
+            sessionStorage.setItem(DASHBOARD_AUTH_KEY, digest);
           }
           gate.classList.add("unlocked");
           startDashboard();
