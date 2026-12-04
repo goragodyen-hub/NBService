@@ -24,7 +24,7 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="style.css?v=12">
+    <link rel="stylesheet" href="style.css?v=13">
     <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
 </head>
@@ -92,6 +92,10 @@
                     <div class="stat-value" id="active-machines">0</div>
                     <div class="stat-label">In Use</div>
                 </div>
+                <button id="v5-tracker-btn" class="btn-v5-tracker" title="เช็กรายการเครื่องที่อัปเดตเป็น V5 แล้ว">
+                    <span class="v5-btn-top"><i class="fa-solid fa-clipboard-check"></i> เช็ก V5</span>
+                    <span id="v5-progress-pill" class="v5-mini-pill">0/0</span>
+                </button>
             </div>
 
             <div class="header-right">
@@ -99,11 +103,6 @@
                     <span class="pulse-dot"></span>
                     <span id="last-update">Updating...</span>
                 </div>
-                <button id="v5-tracker-btn" class="btn-v5-tracker" title="เช็กรายการเครื่องที่อัปเดตเป็น V5 แล้ว">
-                    <i class="fa-solid fa-clipboard-check"></i>
-                    <span>เช็ก V5</span>
-                    <span id="v5-progress-pill" class="v5-mini-pill">0/0</span>
-                </button>
                 <button id="global-update-btn" class="btn-refresh btn-update-all" title="Force Auto-Update All Devices">
                     <i class="fa-solid fa-cloud-arrow-down"></i>
                 </button>
