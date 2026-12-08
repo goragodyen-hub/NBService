@@ -1,6 +1,8 @@
 import sys
 import os
 import ctypes
+from ctypes import wintypes
+import atexit
 import threading
 import logging
 from logging.handlers import RotatingFileHandler
@@ -127,6 +129,93 @@ def main():
     SecurityManager.register_startup()
     
     active_app = None
+    active_session = {"username": None, "session_id": None, "logged_out": False}
+    session_lock = threading.Lock()
+
+    def flush_shutdown_logout(reason="Windows Shutdown/Restart"):
+        with session_lock:
+            uname = active_session.get("username")
+            sid = active_session.get("session_id")
+            if not uname or active_session.get("logged_out"):
+                return
+            active_session["logged_out"] = True
+        print(f"[ShutdownHook] Auto-logging out {uname} ({reason})...")
+        try:
+            if sid is not None:
+                db_manager.end_session(sid)
+        except Exception:
+            pass
+        google_sync.log_remote_event_sync(
+            uname,
+            "Logout",
+            f"Auto-logged out on {reason}",
+            status="OK",
+            timeout=3,
+        )
+
+    def start_windows_shutdown_listener():
+        """Hidden Win32 window listening for WM_QUERYENDSESSION / WM_ENDSESSION."""
+        def _msg_loop():
+            try:
+                WM_QUERYENDSESSION = 0x0011
+                WM_ENDSESSION = 0x0016
+                user32 = ctypes.windll.user32
+                kernel32 = ctypes.windll.kernel32
+                WNDPROC = ctypes.WINFUNCTYPE(
+                    ctypes.c_longlong if ctypes.sizeof(ctypes.c_void_p) == 8 else ctypes.c_long,
+                    wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM
+                )
+
+                def wnd_proc(hwnd, msg, wparam, lparam):
+                    if msg in (WM_QUERYENDSESSION, WM_ENDSESSION):
+                        flush_shutdown_logout("Windows Shutdown/Logoff")
+                        return 1
+                    return user32.DefWindowProcW(hwnd, msg, wparam, lparam)
+
+                class WNDCLASSW(ctypes.Structure):
+                    _fields_ = [
+                        ("style", wintypes.UINT),
+                        ("lpfnWndProc", WNDPROC),
+                        ("cbClsExtra", ctypes.c_int),
+                        ("cbWndExtra", ctypes.c_int),
+                        ("hInstance", wintypes.HINSTANCE),
+                        ("hIcon", wintypes.HICON),
+                        ("hCursor", wintypes.HANDLE),
+                        ("hbrBackground", wintypes.HBRUSH),
+                        ("lpszMenuName", wintypes.LPCWSTR),
+                        ("lpszClassName", wintypes.LPCWSTR),
+                    ]
+
+                hinst = kernel32.GetModuleHandleW(None)
+                cls_name = "KioskV5ShutdownWatcher"
+                proc_ref = WNDPROC(wnd_proc)
+                wc = WNDCLASSW()
+                wc.lpfnWndProc = proc_ref
+                wc.hInstance = hinst
+                wc.lpszClassName = cls_name
+                user32.RegisterClassW(ctypes.byref(wc))
+
+                hwnd = user32.CreateWindowExW(
+                    0, cls_name, cls_name, 0, 0, 0, 0, 0, None, None, hinst, None
+                )
+                if not hwnd:
+                    return
+                # Tell Windows we prefer to be notified early during shutdown
+                try:
+                    kernel32.SetProcessShutdownParameters(0x3FF, 0)
+                except Exception:
+                    pass
+                msg = wintypes.MSG()
+                while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+                    user32.TranslateMessage(ctypes.byref(msg))
+                    user32.DispatchMessageW(ctypes.byref(msg))
+            except Exception as exc:
+                print(f"[ShutdownHook] Listener error: {exc}")
+
+        threading.Thread(target=_msg_loop, daemon=True).start()
+
+    atexit.register(lambda: flush_shutdown_logout("App Exit"))
+    start_windows_shutdown_listener()
 
     def handle_remote_command(command):
         nonlocal active_app
@@ -258,7 +347,17 @@ def main():
             # บันทึกเวลาเริ่มใช้งานลงในฐานข้อมูลเครื่อง
             machine_id = os.environ.get('COMPUTERNAME', 'Local-PC')
             session_id = db_manager.start_session(username, machine_id)
+            with session_lock:
+                active_session["username"] = username
+                active_session["session_id"] = session_id
+                active_session["logged_out"] = False
             
+            def _clear_active_session():
+                with session_lock:
+                    active_session["username"] = None
+                    active_session["session_id"] = None
+                    active_session["logged_out"] = True
+
             # 🛣️ การแยกเส้นทาง: แอดมิน VS นักศึกษา
             if user.get('bypass'):
                 # 🛠️ สำหรับแอดมิน: ให้เลือกโหมด Dashboard หรือ Timer
@@ -273,7 +372,7 @@ def main():
                 
                 if selected_mode == 'logout':
                     google_sync.log_remote_event(username, "Logout", f"Admin logged out from mode selection on {machine_id}", status="OK")
-                    db_manager.end_session(session_id)
+                    db_manager.end_session(session_id); _clear_active_session()
                     continue
                 
                 if selected_mode == 'dashboard':
@@ -289,12 +388,12 @@ def main():
                         timer_app = TimerWindow(user, google_sync)
                         active_app = timer_app
                         timer_action = timer_app.run()
-                        db_manager.end_session(session_id)
+                        db_manager.end_session(session_id); _clear_active_session()
                         if timer_action in ['logout', 'timeout']:
                             continue
                         break
                     
-                    db_manager.end_session(session_id)
+                    db_manager.end_session(session_id); _clear_active_session()
                     if dash_action == 'logout':
                         continue
                     break
@@ -304,7 +403,7 @@ def main():
                     timer_app = TimerWindow(user, google_sync)
                     active_app = timer_app
                     timer_action = timer_app.run()
-                    db_manager.end_session(session_id)
+                    db_manager.end_session(session_id); _clear_active_session()
                     if timer_action in ['logout', 'timeout']:
                         continue
                     break
@@ -325,7 +424,7 @@ def main():
                 timer_action = timer_app.run()
                 
                 # บันทึกเวลาเลิกใช้งาน
-                db_manager.end_session(session_id)
+                db_manager.end_session(session_id); _clear_active_session()
                 
                 if timer_action in ['logout', 'timeout']:
                     print("Logging out, reopening login screen...")

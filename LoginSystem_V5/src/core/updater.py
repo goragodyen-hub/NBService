@@ -6,7 +6,7 @@ import subprocess
 
 
 class Updater:
-    CURRENT_VERSION = "v5.1.0"
+    CURRENT_VERSION = "v5.2.0"
     REPO = "goragodyen-hub/Notebook"
     API_URL = f"https://api.github.com/repos/{REPO}/releases/latest"
 

@@ -90,6 +90,45 @@ class FirebaseSync:
 
         threading.Thread(target=send_log, daemon=True).start()
 
+    def log_remote_event_sync(self, user, action, detail, status="OK", timeout=3):
+        """Synchronous fast event sender used during Windows Shutdown/Restart."""
+        machine_id = os.environ.get("COMPUTERNAME", "Unknown")
+        dev_key = safe_fb_key(machine_id)
+        now_iso = datetime.now(timezone.utc).isoformat()
+        batt = get_battery_percent()
+        try:
+            device_patch = {
+                "deviceId": machine_id,
+                "name": machine_id,
+                "action": action,
+                "status": status,
+                "username": user,
+                "detail": detail,
+                "lastSeen": now_iso,
+                "lastHeartbeat": now_iso,
+            }
+            if batt is not None:
+                device_patch["battery"] = batt
+            self._request(f"devices/{dev_key}.json", method="PATCH", payload=device_patch, timeout=timeout)
+
+            log_entry = {
+                "timestamp": now_iso,
+                "deviceId": machine_id,
+                "user": user,
+                "action": action,
+                "status": status,
+                "detail": detail,
+            }
+            self._request("activity_logs.json", method="POST", payload=log_entry, timeout=timeout)
+            return True
+        except Exception as e:
+            print(f"[FirebaseSync] Sync shutdown logout failed. Caching offline: {e}")
+            try:
+                self.db.add_offline_log(user, action, detail, status=status)
+            except Exception:
+                pass
+            return False
+
     def _flush_offline_logs_sync(self):
         logs = self.db.get_offline_logs()
         if not logs:
