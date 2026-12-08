@@ -17,7 +17,7 @@ const FIREBASE_DB_URL =
   "https://cds-notebook-kiosk-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HEARTBEAT_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
 const ADMIN_USERS = new Set(["goragod.yen", "phichawat.koe", "admin"]);
-const HIDDEN_MACHINES = new Set(["ITCOMPUTER", "TESTDEVICE999"]);
+const HIDDEN_MACHINES = new Set(["ITCOMPUTER", "TESTDEVICE999", "UNKNOWNPC", "UNKNOWN", "HOST", ""]);
 
 function getSessionTimeoutMs(username) {
   const u = String(username || "").trim().toLowerCase();
