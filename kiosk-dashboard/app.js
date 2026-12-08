@@ -17,6 +17,7 @@ const FIREBASE_DB_URL =
   "https://cds-notebook-kiosk-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HEARTBEAT_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
 const ADMIN_USERS = new Set(["goragod.yen", "phichawat.koe", "admin"]);
+const HIDDEN_MACHINES = new Set(["ITCOMPUTER", "TESTDEVICE999"]);
 
 function getSessionTimeoutMs(username) {
   const u = String(username || "").trim().toLowerCase();
@@ -688,6 +689,7 @@ async function fetchAllSources() {
         deviceNameMap.get(normalizeMachineKey(rawDeviceId)) ||
         rawDeviceId;
       const machineKey = normalizeMachineKey(friendlyName);
+      if (HIDDEN_MACHINES.has(machineKey) || HIDDEN_MACHINES.has(normalizeMachineKey(rawDeviceId))) continue;
       const action = String(row[4] || "").trim();
       const status = String(row[5] || "OK").trim();
       const detail = String(row[6] || "-").trim();
@@ -749,6 +751,7 @@ async function fetchAllSources() {
           dev.name ||
           deviceId;
         const machineKey = normalizeMachineKey(friendlyName);
+        if (HIDDEN_MACHINES.has(machineKey) || HIDDEN_MACHINES.has(normalizeMachineKey(deviceId))) return;
         const action = dev.action || "Logout";
         const status = dev.status || "OK";
         const heartbeatAlive = isHeartbeatAlive(dev.lastHeartbeat || dev.lastSeen);
