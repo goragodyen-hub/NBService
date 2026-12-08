@@ -223,8 +223,8 @@ class SecurityManager:
                 try:
                     title = "📶 แจ้งเตือนการเชื่อมต่อ WiFi"
                     body = (
-                        f"ระบบได้ตัดการเชื่อมต่อ WiFi ({ssid}) อัตโนมัติแล้ว\n\n"
-                        "กรุณาเชื่อมต่อ WiFi อื่น (เช่น staff_1X หรือ Hotspot ส่วนตัว)\n"
+                        "ระบบได้ตัดการเชื่อมต่อ WiFi สำหรับลงชื่อเข้าใช้แล้ว\n\n"
+                        "กรุณาเชื่อมต่อ WiFi (เช่น staff_1X หรือ Hotspot ส่วนตัว)\n"
                         "เพื่อใช้งานอินเทอร์เน็ตต่อครับ"
                     )
                     # MB_OK (0x0) | MB_ICONINFORMATION (0x40) | MB_SETFOREGROUND (0x10000) | MB_TOPMOST (0x40000)
