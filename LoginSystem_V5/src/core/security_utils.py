@@ -196,18 +196,41 @@ class SecurityManager:
             return False
 
     @staticmethod
-    def delayed_forget_wifi(ssid="SPCx", delay=30):
+    def delayed_forget_wifi(ssid="SPCx", delay=30, notify_user=True):
         """⏳ ลบโปรไฟล์ WiFi แบบหน่วงเวลา (ทำงานอยู่เบื้องหลัง)
         
-        ⚠️ ลบเสมอโดยไม่มีเงื่อนไข ไม่ว่าเครื่องนี้จะมีโปรไฟล์อยู่ก่อนหรือไม่
-        เพื่อให้ทุกเครื่อง (Admin หรือ นักเรียน) อยู่ในสถานะเดียวกันหลังจากทำงานเสร็จ
+        ⚠️ ลบโปรไฟล์ SPCx เสมอ และถ้าเครื่องกำลังเกาะ SPCx อยู่ (หรือไม่ได้ต่อ WiFi)
+        จะตัดการเชื่อมต่อและเด้ง Popup แจ้งผู้ใช้ให้ไปต่อ WiFi อื่น (เช่น staff_1X)
         """
         def _task():
-            print(f"[Security] [{delay}s cleanup] Will disconnect & forget '{ssid}' unconditionally...")
+            print(f"[Security] [{delay}s cleanup] Will disconnect & forget '{ssid}'...")
             time.sleep(delay)
-            SecurityManager.disconnect_wifi()
-            SecurityManager.forget_wifi(ssid)  # ลบทิ้งเสมอ ไม่เช็คว่ามีอยู่ก่อนหรือเปล่า
+            current_ssid = ""
+            try:
+                current_ssid = str(SecurityManager.get_connected_ssid() or "").strip()
+            except Exception:
+                pass
+
+            on_target = current_ssid.lower() == str(ssid).strip().lower()
+            no_wifi = current_ssid in ("", "Unknown", "None")
+
+            if on_target or no_wifi:
+                SecurityManager.disconnect_wifi()
+            SecurityManager.forget_wifi(ssid)  # ลบโปรไฟล์ SPCx ทิ้งเสมอ
             print(f"[Security] Cleanup complete. '{ssid}' profile removed from this machine.")
+
+            if notify_user and (on_target or no_wifi):
+                try:
+                    title = "📶 แจ้งเตือนการเชื่อมต่อ WiFi"
+                    body = (
+                        f"ระบบได้ตัดการเชื่อมต่อ WiFi ({ssid}) อัตโนมัติแล้ว\n\n"
+                        "กรุณาเชื่อมต่อ WiFi อื่น (เช่น staff_1X หรือ Hotspot ส่วนตัว)\n"
+                        "เพื่อใช้งานอินเทอร์เน็ตต่อครับ"
+                    )
+                    # MB_OK (0x0) | MB_ICONINFORMATION (0x40) | MB_SETFOREGROUND (0x10000) | MB_TOPMOST (0x40000)
+                    ctypes.windll.user32.MessageBoxW(0, body, title, 0x00050040)
+                except Exception as exc:
+                    print(f"[Security] WiFi notify popup error: {exc}")
             
         thread = threading.Thread(target=_task, daemon=True)
         thread.start()
