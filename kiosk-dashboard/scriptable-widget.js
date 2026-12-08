@@ -14,6 +14,28 @@ const DASHBOARD_URL = "https://goragodyen-hub.github.io/NBService/";
 const WATCH_KEY = "LENOVO4";
 const WATCH_BASELINE_MS = new Date("2026-11-05T16:05:00+07:00").getTime();
 const SKIP_KEYS = new Set(["TESTDEVICE999", "HOST", "UNKNOWN", "UNKNOWNPC", "ITCOMPUTER", ""]);
+const ADMIN_USERS = new Set(["goragod.yen", "phichawat.koe", "admin"]);
+
+function getSessionTimeoutMs(username) {
+  const u = String(username || "").trim().toLowerCase();
+  if (u === "guest") return 3 * 60 * 60 * 1000;
+  if (ADMIN_USERS.has(u)) return 8 * 60 * 60 * 1000;
+  return 4 * 60 * 60 * 1000;
+}
+
+function isSameDay(tsMs) {
+  if (!tsMs) return false;
+  const a = new Date(tsMs);
+  const b = new Date();
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function isSessionAutoExpired(action, username, tsMs, alive) {
+  if (String(action || "").toLowerCase() !== "login") return false;
+  if (alive) return false;
+  if (!tsMs || !isSameDay(tsMs)) return true;
+  return Date.now() - tsMs > getSessionTimeoutMs(username);
+}
 
 function normalizeKey(raw) {
   return String(raw || "")
@@ -86,11 +108,12 @@ async function fetchData() {
       const tsMs = d ? d.getTime() : 0;
       const alive = tsMs > 0 && Date.now() - tsMs <= 150 * 1000;
 
+      const autoExpired = isSessionAutoExpired(action, user, tsMs, alive);
       machines.set(norm, {
         name: devId,
         user,
         action,
-        isInUse: action.toLowerCase() === "login",
+        isInUse: action.toLowerCase() === "login" && !autoExpired,
         isAlarm: status.toUpperCase() === "ALARM",
         alive,
         battery: null,
@@ -121,11 +144,13 @@ async function fetchData() {
         const tsMs = d ? d.getTime() : 0;
         const alive = tsMs > 0 && Date.now() - tsMs <= 180 * 1000;
 
+        const uname = dev.username || "-";
+        const autoExpired = isSessionAutoExpired(action, uname, tsMs, alive);
         machines.set(norm, {
           name: dev.name || devId,
-          user: dev.username || "-",
+          user: uname,
           action,
-          isInUse: action === "Login",
+          isInUse: action === "Login" && !autoExpired,
           isAlarm: status === "ALARM",
           alive,
           battery: typeof dev.battery === "number" ? dev.battery : null,

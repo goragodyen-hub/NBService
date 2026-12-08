@@ -24,7 +24,7 @@
     <!-- Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <link rel="stylesheet" href="style.css?v=13">
+    <link rel="stylesheet" href="style.css?v=14">
     <link rel="icon" type="image/png" sizes="32x32" href="logo.png">
     <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
 </head>
@@ -79,7 +79,7 @@
                 </div>
                 <div>
                     <h1>ระบบติดตามเครื่องโน๊ตบุ๊ค <span class="accent-blue">วิชาการ</span></h1>
-                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.6 Royal Clay</p>
+                    <p class="subtitle">👑 Real-time Kiosk Monitor · V5.7 Royal Clay</p>
                 </div>
             </div>
 
@@ -137,6 +137,9 @@
                         <button class="filter-btn active" data-filter="all">All</button>
                         <button class="filter-btn" data-filter="in-use">In Use</button>
                         <button class="filter-btn" data-filter="available">Available</button>
+                        <button id="clear-stuck-btn" type="button" class="btn-clear-stuck" style="display: none;" title="เคลียร์ทุกเครื่องที่ขึ้น In Use (No Net) ให้กลับเป็น Available">
+                            <i class="fa-solid fa-broom"></i> เคลียร์ค้าง (<span id="stuck-count">0</span>)
+                        </button>
                     </div>
                 </div>
 
@@ -343,7 +346,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=16"></script>
+    <script src="app.js?v=17"></script>
 
     <script>
         if ('serviceWorker' in navigator) {

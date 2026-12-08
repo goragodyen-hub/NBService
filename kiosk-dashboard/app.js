@@ -16,6 +16,28 @@ const LOG_SCRIPT_URL =
 const FIREBASE_DB_URL =
   "https://cds-notebook-kiosk-default-rtdb.asia-southeast1.firebasedatabase.app";
 const HEARTBEAT_TIMEOUT_MS = 3 * 60 * 1000; // 3 minutes
+const ADMIN_USERS = new Set(["goragod.yen", "phichawat.koe", "admin"]);
+
+function getSessionTimeoutMs(username) {
+  const u = String(username || "").trim().toLowerCase();
+  if (u === "guest") return 3 * 60 * 60 * 1000; // Guest: 3 hours
+  if (ADMIN_USERS.has(u)) return 8 * 60 * 60 * 1000; // Admin offline grace: 8 hours
+  return 4 * 60 * 60 * 1000; // Standard users: 4 hours
+}
+
+function isDifferentThaiDay(tsMs) {
+  if (!tsMs) return true;
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok" });
+  return fmt.format(new Date(tsMs)) !== fmt.format(new Date());
+}
+
+function isSessionAutoExpired(action, username, lastActivityMs, heartbeatAlive) {
+  if (String(action || "").toLowerCase() !== "login") return false;
+  if (heartbeatAlive) return false; // Never expire while device is actively online
+  if (!lastActivityMs) return true;
+  if (isDifferentThaiDay(lastActivityMs)) return true;
+  return Date.now() - lastActivityMs > getSessionTimeoutMs(username);
+}
 
 // Watched Device Alert Config (LENOVO-04)
 const WATCH_TARGET_KEY = "LENOVO4";
@@ -297,6 +319,32 @@ function setupEventListeners() {
       renderMachines();
     });
   });
+
+  const btnClearStuck = document.getElementById("clear-stuck-btn");
+  if (btnClearStuck) {
+    btnClearStuck.addEventListener("click", () => {
+      const stuckList = Array.from(machinesData.values()).filter(
+        (m) => m.isInUse && !m.heartbeatAlive
+      );
+      if (stuckList.length === 0) {
+        showToast("ไม่มีเครื่องที่ค้างแบบไม่มีเน็ตแล้วครับ", "info");
+        return;
+      }
+      const names = stuckList.map((m) => m.machineName).join(", ");
+      showCustomConfirm(
+        "🧹 เคลียร์เครื่องที่ค้างทั้งหมด",
+        `ต้องการสั่งเคลียร์สถานะเครื่องที่ขึ้น <strong>In Use (No Net)</strong> จำนวน <strong>${stuckList.length} เครื่อง</strong> (${escapeHtml(names)}) ให้กลับเป็น Available ใช่หรือไม่?`,
+        true,
+        async () => {
+          for (const m of stuckList) {
+            await clearDeviceSession(m);
+          }
+          showToast(`เคลียร์เครื่องค้าง ${stuckList.length} เครื่องเรียบร้อยแล้ว!`, "success");
+          setTimeout(fetchAllSources, 1200);
+        }
+      );
+    });
+  }
 
   const btnMenu = document.getElementById("menu-toggle-btn");
   const btnCloseSidebar = document.getElementById("close-sidebar-btn");
@@ -647,7 +695,10 @@ async function fetchAllSources() {
       const lastSeenHb = sheetHeartbeats.get(normalizeMachineKey(rawDeviceId)) || sheetHeartbeats.get(machineKey) || "";
       const lastHeartbeatMs = (parseSheetDate(lastSeenHb) || new Date(0)).getTime();
       const heartbeatAlive = isHeartbeatAlive(lastSeenHb, 150 * 1000);
-      const isInUse = action.toLowerCase() === "login";
+      const eventMs = (parseSheetDate(timeRaw) || new Date(0)).getTime();
+      const latestActMs = Math.max(eventMs, lastHeartbeatMs);
+      const autoExpired = isSessionAutoExpired(action, user, latestActMs, heartbeatAlive);
+      const isInUse = action.toLowerCase() === "login" && !autoExpired;
       const isAlarm = status.toUpperCase() === "ALARM";
 
       mergedMachines.set(machineKey, {
@@ -659,11 +710,12 @@ async function fetchAllSources() {
         status,
         detail,
         time: formatThaiTime(timeRaw),
-        timestampMs: (parseSheetDate(timeRaw) || new Date(0)).getTime(),
+        timestampMs: eventMs,
         lastHeartbeatMs,
         lastHeartbeatTime: lastSeenHb ? formatThaiTime(lastSeenHb) : "",
         battery: null,
         heartbeatAlive,
+        autoExpired,
         isInUse,
         isAlarm,
       });
@@ -700,26 +752,31 @@ async function fetchAllSources() {
         const action = dev.action || "Logout";
         const status = dev.status || "OK";
         const heartbeatAlive = isHeartbeatAlive(dev.lastHeartbeat || dev.lastSeen);
-        const isInUse = action === "Login";
-        const isAlarm = status === "ALARM";
         const rawTime = dev.lastSeen || dev.lastHeartbeat || "";
         const rawHb = dev.lastHeartbeat || dev.lastSeen || "";
+        const eventMs = (parseSheetDate(rawTime) || new Date(0)).getTime();
         const lastHeartbeatMs = (parseSheetDate(rawHb) || new Date(0)).getTime();
+        const latestActMs = Math.max(eventMs, lastHeartbeatMs);
+        const uname = dev.username || "-";
+        const autoExpired = isSessionAutoExpired(action, uname, latestActMs, heartbeatAlive);
+        const isInUse = action === "Login" && !autoExpired;
+        const isAlarm = status === "ALARM";
 
         mergedMachines.set(machineKey, {
           source: "v5",
           deviceId,
           machineName: friendlyName,
-          user: dev.username || "-",
+          user: uname,
           action,
           status,
           detail: dev.detail || "-",
           time: formatThaiTime(rawTime),
-          timestampMs: (parseSheetDate(rawTime) || new Date(0)).getTime(),
+          timestampMs: eventMs,
           lastHeartbeatMs,
           lastHeartbeatTime: rawHb ? formatThaiTime(rawHb) : "",
           battery: typeof dev.battery === "number" ? dev.battery : null,
           heartbeatAlive,
+          autoExpired,
           isInUse,
           isAlarm,
         });
@@ -767,11 +824,22 @@ async function fetchAllSources() {
 function updateStats() {
   const total = machinesData.size;
   let activeCount = 0;
+  let stuckCount = 0;
   machinesData.forEach((d) => {
-    if (d.isInUse) activeCount++;
+    if (d.isInUse) {
+      activeCount++;
+      if (!d.heartbeatAlive) stuckCount++;
+    }
   });
   if (totalMachinesEl) totalMachinesEl.textContent = total;
   if (activeMachinesEl) activeMachinesEl.textContent = activeCount;
+
+  const btnClearStuck = document.getElementById("clear-stuck-btn");
+  const stuckCountEl = document.getElementById("stuck-count");
+  if (stuckCountEl) stuckCountEl.textContent = stuckCount;
+  if (btnClearStuck) {
+    btnClearStuck.style.display = stuckCount > 0 ? "inline-flex" : "none";
+  }
 }
 
 function getStatusInfo(data) {
@@ -788,6 +856,12 @@ function getStatusInfo(data) {
     return {
       class: "status-in-use",
       text: data.source === "v5" ? "🟢 In Use (Live · V5)" : "🟢 In Use (Live)",
+    };
+  }
+  if (data.autoExpired) {
+    return {
+      class: "status-available",
+      text: data.source === "v5" ? "⚪ Available (หมดเวลา · V5)" : "⚪ Available (หมดเวลา)",
     };
   }
   if (data.source === "v5" && data.heartbeatAlive) {
